@@ -1,17 +1,22 @@
 import type { RefObject } from 'react'
 import type { Founder, HistoryExhibit } from './data/exhibits'
+import type { FrameCameraFocusTarget } from '../shared/frameCameraFocus'
 
-export type ExhibitType = 'founder' | 'history' | 'miniature-map' | 'podium' | 'prasasti'
+export type ExhibitType =
+  | 'founder'
+  | 'history'
+  | 'miniature-map'
+  | 'podium'
+  | 'prasasti'
+  | 'faculty'
+  | 'transformation'
+  | 'research'
+  | 'achievement'
+  | 'monument'
 
 export interface SelectedExhibit {
   type: ExhibitType
-  data: Founder | HistoryExhibit | {
-    id: string
-    title: string
-    subtitle: string
-    description: string
-    highlights?: string[]
-  }
+  data: any
 }
 
 export interface FounderFrameProps {
@@ -48,6 +53,8 @@ export interface CeremonialPodiumProps {
   position: [number, number, number]
   isSelected: boolean
   isHovered: boolean
+  isMobile?: boolean
+  showBoardVideo?: boolean
   onSelect: () => void
   onHover: (id: string | null) => void
   onSelectPrasasti?: () => void
@@ -62,15 +69,25 @@ export interface StatueProps {
   onHover?: (id: string | null) => void
 }
 
-export interface FirstPersonControlsProps {
+export interface ThirdPersonControlsProps {
   resetSignal: number
   targetPosition?: [number, number, number] | null
+  spawnPosition?: [number, number, number]
+  spawnYaw?: number
+  bounds?: { minX: number; maxX: number; minZ: number; maxZ: number }
   moveInputRef: RefObject<{ forward: number; strafe: number }>
   hoveredRef: RefObject<string | null>
   panelOpenRef: RefObject<boolean>
   draggedRef: RefObject<boolean>
   onProximityChange?: (isNearDirectory: boolean) => void
+  disabled?: boolean
+  isSubRoom?: boolean
+  focusTarget?: FrameCameraFocusTarget | null
+  onFocusArrived?: () => void
+  avatarId?: 'male' | 'female'
 }
+
+export type FirstPersonControlsProps = ThirdPersonControlsProps
 
 export type SectionType = 'entrance' | 'founders' | 'map' | 'podium' | 'history' | 'prasasti'
 

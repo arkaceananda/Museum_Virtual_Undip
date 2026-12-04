@@ -1,15 +1,16 @@
 import { useEffect, useMemo, useState } from 'react'
 import * as THREE from 'three'
+import type { ThreeEvent } from '@react-three/fiber'
 import type { Founder } from './data/exhibits'
 import { UNDIP_FOUNDERS_5, UNDIP_LEADERSHIP_13 } from './data/exhibits'
 import {
   FOUNDERS_FRAME_Y,
   FOUNDERS_WALL_X,
 } from './layout'
-import { createFounderPortraitTexture } from './textures'
+import { createFounderPortraitTexture, createFounderPlaqueTexture } from './textures'
 import { assetCache } from './cache'
 
-interface FounderCardProps {
+export interface FounderCardProps {
   founder: Founder
   index: number
   position: [number, number, number]
@@ -17,11 +18,12 @@ interface FounderCardProps {
   isMainFounder?: boolean
   isSelected: boolean
   isHovered: boolean
-  onSelect: (founder: Founder) => void
+  isMobile?: boolean
+  onSelect: (founder: Founder, event?: ThreeEvent<MouseEvent>) => void
   onHover: (id: string | null) => void
 }
 
-function FounderCard({
+export function FounderCard({
   founder,
   index,
   position,
@@ -29,12 +31,17 @@ function FounderCard({
   isMainFounder = false,
   isSelected,
   isHovered,
+  isMobile = false,
   onSelect,
   onHover,
 }: FounderCardProps) {
   const generatedTexture = useMemo(
     () => createFounderPortraitTexture(founder, index),
     [founder, index],
+  )
+  const plaqueTexture = useMemo(
+    () => createFounderPlaqueTexture(founder, isMainFounder),
+    [founder, isMainFounder],
   )
   const [loadedTexture, setLoadedTexture] = useState<THREE.Texture | null>(null)
 
@@ -54,6 +61,25 @@ function FounderCard({
 
   const frameWidth = isMainFounder ? 1.38 : 1.25
   const frameHeight = isMainFounder ? 1.76 : 1.62
+  const prefix = isMainFounder ? 'fc-main' : 'fc-sub'
+
+  const geos = useMemo(() => {
+    return {
+      backing: assetCache.getGeometry(`${prefix}-backing`, () => new THREE.BoxGeometry(frameWidth + 0.08, frameHeight + 0.08, 0.04)),
+      outerFrame: assetCache.getGeometry(`${prefix}-outer-frame`, () => new THREE.BoxGeometry(frameWidth, frameHeight, 0.09)),
+      navyMat: assetCache.getGeometry(`${prefix}-navy-mat`, () => new THREE.BoxGeometry(frameWidth - 0.12, frameHeight - 0.12, 0.03)),
+      passePartout: assetCache.getGeometry(`${prefix}-passe-partout`, () => new THREE.BoxGeometry(frameWidth - 0.2, frameHeight - 0.2, 0.012)),
+      canvas: assetCache.getGeometry(`${prefix}-canvas`, () => new THREE.PlaneGeometry(frameWidth - 0.26, frameHeight - 0.26)),
+      plaqueBox: assetCache.getGeometry(`${prefix}-plaque-box-v3`, () => new THREE.BoxGeometry(frameWidth * 0.95, 0.22, 0.02)),
+      sconceBase: assetCache.getGeometry('fc-sconce-base', () => new THREE.BoxGeometry(0.1, 0.06, 0.02)),
+      sconceArm: assetCache.getGeometry('fc-sconce-arm', () => new THREE.CylinderGeometry(0.008, 0.008, 0.22, 12)),
+      sconceBody: assetCache.getGeometry(`${prefix}-sconce-body`, () => new THREE.CylinderGeometry(0.038, 0.038, frameWidth * 0.58, 16)),
+      sconceCap: assetCache.getGeometry('fc-sconce-cap', () => new THREE.CylinderGeometry(0.042, 0.042, 0.02, 16)),
+      sconceEmitter: assetCache.getGeometry(`${prefix}-sconce-emitter`, () => new THREE.PlaneGeometry(frameWidth * 0.52, 0.04)),
+      sconceSheen: assetCache.getGeometry(`${prefix}-sconce-sheen`, () => new THREE.PlaneGeometry(frameWidth * 0.65, 0.2)),
+      hoverHighlight: assetCache.getGeometry(`${prefix}-hover-hi`, () => new THREE.BoxGeometry(frameWidth * 0.95, 0.04, 0.02)),
+    }
+  }, [prefix, frameWidth, frameHeight])
 
   return (
     <group
@@ -69,18 +95,18 @@ function FounderCard({
       }}
       onClick={(e) => {
         e.stopPropagation()
-        onSelect(founder)
+        onSelect(founder, e)
       }}
     >
-      {/* 1. Dark Walnut Backing Board */}
-      <mesh position={[0, 0, -0.04]} castShadow>
-        <boxGeometry args={[frameWidth + 0.08, frameHeight + 0.08, 0.04]} />
-        <meshStandardMaterial color="#22150d" roughness={0.7} />
-      </mesh>
+      {/* 1. Dark Walnut Backing Board (Desktop only) */}
+      {!isMobile && (
+        <mesh position={[0, 0, -0.04]} geometry={geos.backing} castShadow>
+          <meshStandardMaterial color="#22150d" roughness={0.7} />
+        </mesh>
+      )}
 
       {/* 2. Outer Sculpted Frame (Gilded Gold for 5 Main Founders, Teak & Gold for Leadership) */}
-      <mesh position={[0, 0, 0]} castShadow receiveShadow>
-        <boxGeometry args={[frameWidth, frameHeight, 0.09]} />
+      <mesh position={[0, 0, 0]} geometry={geos.outerFrame} castShadow={!isMobile} receiveShadow={!isMobile}>
         <meshStandardMaterial
           color={
             isSelected
@@ -106,68 +132,92 @@ function FounderCard({
         />
       </mesh>
 
-      {/* 3. Deep Navy Matboard Inset */}
-      <mesh position={[0, 0, 0.035]} receiveShadow>
-        <boxGeometry args={[frameWidth - 0.12, frameHeight - 0.12, 0.03]} />
-        <meshStandardMaterial color="#0e2343" roughness={0.6} metalness={0.25} />
-      </mesh>
+      {/* 3. Deep Navy Matboard Inset (Desktop only) */}
+      {!isMobile && (
+        <mesh position={[0, 0, 0.035]} geometry={geos.navyMat} receiveShadow>
+          <meshStandardMaterial color="#0e2343" roughness={0.6} metalness={0.25} />
+        </mesh>
+      )}
 
-      {/* 4. Fine Ivory Passe-Partout Inlay */}
-      <mesh position={[0, 0, 0.046]}>
-        <boxGeometry args={[frameWidth - 0.2, frameHeight - 0.2, 0.012]} />
-        <meshStandardMaterial color="#f7f4eb" roughness={0.85} />
-      </mesh>
+      {/* 4. Fine Ivory Passe-Partout Inlay (Desktop only) */}
+      {!isMobile && (
+        <mesh position={[0, 0, 0.046]} geometry={geos.passePartout}>
+          <meshStandardMaterial color="#f7f4eb" roughness={0.85} />
+        </mesh>
+      )}
 
       {/* 5. Portrait Canvas Texture */}
-      <mesh position={[0, 0, 0.056]}>
-        <planeGeometry args={[frameWidth - 0.26, frameHeight - 0.26]} />
+      <mesh position={[0, 0, 0.056]} geometry={geos.canvas}>
         <meshStandardMaterial map={texture} roughness={0.6} />
       </mesh>
 
-      {/* 6. Gold Plaque Label Beneath */}
-      <group position={[0, -frameHeight / 2 - 0.09, 0.02]}>
-        <mesh>
-          <boxGeometry args={[frameWidth * 0.82, 0.09, 0.015]} />
+      {/* 6. Gold Plaque Label Beneath (Tampilan Lebih Besar & Tulisan Jelas) */}
+      <group position={[0, -frameHeight / 2 - 0.14, 0.03]}>
+        <mesh geometry={geos.plaqueBox}>
           <meshStandardMaterial
-            color={isMainFounder ? '#d4af37' : '#f7f4eb'}
-            roughness={isMainFounder ? 0.3 : 0.75}
-            metalness={isMainFounder ? 0.8 : 0.1}
+            map={plaqueTexture}
+            roughness={0.4}
+            metalness={0.25}
           />
         </mesh>
       </group>
 
-      {/* 7. Gallery Sconce Downlight above the Portrait */}
-      <group position={[0, frameHeight / 2 + 0.16, 0.08]}>
-        <mesh position={[0, 0, -0.06]} rotation={[0.4, 0, 0]}>
-          <cylinderGeometry args={[0.012, 0.012, 0.22, 12]} />
-          <meshStandardMaterial color="#d4af37" roughness={0.3} metalness={0.8} />
+      {/* 7. Gallery Sconce Downlight above the Portrait (Lampu Sconce Menyala Terang) */}
+      <group position={[0, frameHeight / 2 + 0.18, 0.1]}>
+        {/* Brass Mounting Base Plate onto Wall */}
+        <mesh position={[0, -0.04, -0.1]} rotation={[0, 0, 0]} geometry={geos.sconceBase}>
+          <meshStandardMaterial color="#c5a059" metalness={0.9} roughness={0.25} />
         </mesh>
-        <mesh position={[0, -0.04, 0.05]} rotation={[-0.7, 0, 0]}>
-          <boxGeometry args={[0.34, 0.08, 0.12]} />
-          <meshStandardMaterial color="#2d2217" roughness={0.5} metalness={0.6} />
+        {/* Curved / Angled Brass Support Arms (Dual Rods) */}
+        {[-0.08, 0.08].map((armX, armIdx) => (
+          <mesh key={armIdx} position={[armX, 0.02, -0.04]} rotation={[0.45, 0, 0]} geometry={geos.sconceArm}>
+            <meshStandardMaterial color="#d4af37" metalness={0.92} roughness={0.2} />
+          </mesh>
+        ))}
+        {/* Horizontal Brass Tubular / Hood Lamp Body */}
+        <mesh position={[0, 0.07, 0.05]} rotation={[0, 0, Math.PI / 2]} geometry={geos.sconceBody}>
+          <meshStandardMaterial color="#d4af37" metalness={0.92} roughness={0.2} />
         </mesh>
-        <mesh position={[0, -0.07, 0.05]} rotation={[-0.7, 0, 0]}>
-          <planeGeometry args={[0.3, 0.08]} />
+        {/* End Caps Kuningan Berkilau */}
+        {[-frameWidth * 0.29, frameWidth * 0.29].map((capX, capIdx) => (
+          <mesh key={capIdx} position={[capX, 0.07, 0.05]} rotation={[0, 0, Math.PI / 2]} geometry={geos.sconceCap}>
+            <meshStandardMaterial color="#f0d57e" metalness={0.95} roughness={0.15} />
+          </mesh>
+        ))}
+        {/* VISIBLY ON: Luminous Soft Warm Gold / Ivory LED Emitter Facing Downward onto Painting */}
+        <mesh position={[0, 0.045, 0.05]} rotation={[-0.5, 0, 0]} geometry={geos.sconceEmitter}>
           <meshStandardMaterial
-            color="#fff6e5"
-            emissive="#ffd9a0"
-            emissiveIntensity={1.8}
-            roughness={0.4}
+            color="#ffffff"
+            emissive="#fff7db"
+            emissiveIntensity={6.0}
+            roughness={0.1}
           />
         </mesh>
-        <pointLight
-          position={[0, -0.08, 0.06]}
-          color="#ffe7ba"
-          intensity={isMainFounder ? 10 : 7}
-          distance={3.2}
-          decay={2}
-        />
+        {/* Soft Warm Wall-Grazing Downlight Sheen */}
+        <mesh position={[0, -0.05, 0.02]} rotation={[-0.8, 0, 0]} geometry={geos.sconceSheen}>
+          <meshBasicMaterial
+            color="#ffecba"
+            transparent
+            opacity={0.35}
+            blending={THREE.AdditiveBlending}
+            depthWrite={false}
+          />
+        </mesh>
+        {/* Interactive Spotlight down onto Canvas (only when hovered or selected to avoid GPU light overhead) */}
+        {!isMobile && (isSelected || isHovered) && (
+          <pointLight
+            position={[0, 0.02, 0.18]}
+            color="#ffecba"
+            intensity={isSelected ? 4.5 : 3.8}
+            distance={4.2}
+            decay={1.8}
+          />
+        )}
       </group>
 
       {/* 8. Hover Highlight Underneath */}
       {(isHovered || isSelected) && (
-        <mesh position={[0, -frameHeight / 2 - 0.16, 0.05]}>
-          <boxGeometry args={[frameWidth * 0.95, 0.04, 0.02]} />
+        <mesh position={[0, -frameHeight / 2 - 0.16, 0.05]} geometry={geos.hoverHighlight}>
           <meshBasicMaterial color="#d4af37" />
         </mesh>
       )}
@@ -178,7 +228,8 @@ function FounderCard({
 interface FoundersWingProps {
   selectedFounderId: string | null
   hoveredId: string | null
-  onSelectFounder: (founder: Founder) => void
+  isMobile?: boolean
+  onSelectFounder: (founder: Founder, event?: ThreeEvent<MouseEvent>) => void
   onHover: (id: string | null) => void
 }
 
@@ -191,6 +242,7 @@ interface FoundersWingProps {
 export function FoundersWing({
   selectedFounderId,
   hoveredId,
+  isMobile = false,
   onSelectFounder,
   onHover,
 }: FoundersWingProps) {
@@ -228,6 +280,7 @@ export function FoundersWing({
             isMainFounder={true}
             isSelected={selectedFounderId === founder.id}
             isHovered={hoveredId === founder.id}
+            isMobile={isMobile}
             onSelect={onSelectFounder}
             onHover={onHover}
           />
@@ -278,6 +331,7 @@ export function FoundersWing({
             isMainFounder={false}
             isSelected={selectedFounderId === founder.id}
             isHovered={hoveredId === founder.id}
+            isMobile={isMobile}
             onSelect={onSelectFounder}
             onHover={onHover}
           />

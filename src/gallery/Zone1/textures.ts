@@ -3,16 +3,33 @@ import type { Founder, HistoryExhibit } from './data/exhibits'
 import { assetCache } from './cache'
 
 function makeCanvas(width: number, height: number): [HTMLCanvasElement, CanvasRenderingContext2D] {
+  const isMob = typeof window !== 'undefined' && (window.innerWidth <= 820 || (window.matchMedia && window.matchMedia('(pointer: coarse)').matches))
+  const targetW = isMob ? 256 : width
+  const targetH = isMob ? Math.round(height * (256 / width)) : height
+  const scale = targetW / width
+
   const canvas = document.createElement('canvas')
-  canvas.width = width
-  canvas.height = height
-  return [canvas, canvas.getContext('2d') as CanvasRenderingContext2D]
+  canvas.width = targetW
+  canvas.height = targetH
+  const ctx = canvas.getContext('2d') as CanvasRenderingContext2D
+  if (scale !== 1) {
+    ctx.scale(scale, scale)
+  }
+  return [canvas, ctx]
 }
 
 function toTexture(canvas: HTMLCanvasElement): THREE.CanvasTexture {
+  const isMob = typeof window !== 'undefined' && (window.innerWidth <= 820 || (window.matchMedia && window.matchMedia('(pointer: coarse)').matches))
   const texture = new THREE.CanvasTexture(canvas)
   texture.colorSpace = THREE.SRGBColorSpace
-  texture.anisotropy = 8
+  if (isMob) {
+    texture.generateMipmaps = false
+    texture.minFilter = THREE.LinearFilter
+    texture.magFilter = THREE.LinearFilter
+    texture.anisotropy = 1
+  } else {
+    texture.anisotropy = 8
+  }
   return texture
 }
 
@@ -36,90 +53,231 @@ function fitFont(
   return size
 }
 
-/** Polished museum floor: Warm Italian Crema Marfil / Ivory marble with subtle veins */
+/** Matte limestone museum floor: Base #CFC4B2, tile variation #D8CEBF, grout #B8AA96 */
 export function createFloorTexture(): THREE.CanvasTexture {
   return assetCache.getTexture('floor-texture', () => {
     const [canvas, ctx] = makeCanvas(1024, 1024)
 
-    // Base warm marble tone
-    ctx.fillStyle = '#f2ede4'
+    // Grout background (#B8AA96)
+    ctx.fillStyle = '#B8AA96'
     ctx.fillRect(0, 0, 1024, 1024)
 
-    // Large tiles 512x512
+    // Large limestone tiles 256x256 with subtle variation (#CFC4B2 & #D8CEBF)
     const tileSize = 256
     for (let x = 0; x < 1024; x += tileSize) {
       for (let y = 0; y < 1024; y += tileSize) {
-        const tileHue = ((x + y) % 512 === 0) ? '#ede6da' : '#f5f0e7'
-        ctx.fillStyle = tileHue
+        const isAlt = (x / tileSize + y / tileSize) % 2 === 0
+        ctx.fillStyle = isAlt ? '#CFC4B2' : '#D8CEBF'
         ctx.fillRect(x + 2, y + 2, tileSize - 4, tileSize - 4)
 
-        // Fine marble veins
-        ctx.strokeStyle = 'rgba(168, 148, 126, 0.22)'
-        ctx.lineWidth = 1.2
+        // Subtle limestone veins (taupe/greige, avoiding yellow or stark white)
+        ctx.strokeStyle = 'rgba(101, 84, 71, 0.14)'
+        ctx.lineWidth = 1.1
         ctx.beginPath()
-        ctx.moveTo(x + 10, y + 20)
-        ctx.bezierCurveTo(x + 60, y + 80, x + 180, y + 140, x + tileSize - 20, y + tileSize - 10)
+        ctx.moveTo(x + 14, y + 24)
+        ctx.bezierCurveTo(x + 64, y + 84, x + 176, y + 136, x + tileSize - 22, y + tileSize - 14)
         ctx.stroke()
 
-        // Subtle diagonal veins
-        ctx.strokeStyle = 'rgba(195, 178, 158, 0.15)'
+        ctx.strokeStyle = 'rgba(184, 170, 150, 0.22)'
         ctx.lineWidth = 0.8
         ctx.beginPath()
-        ctx.moveTo(x + tileSize - 30, y + 10)
-        ctx.bezierCurveTo(x + 180, y + 100, x + 90, y + 190, x + 15, y + tileSize - 30)
+        ctx.moveTo(x + tileSize - 28, y + 14)
+        ctx.bezierCurveTo(x + 178, y + 96, x + 88, y + 186, x + 18, y + tileSize - 28)
         ctx.stroke()
-
-        // Tile joint line
-        ctx.strokeStyle = 'rgba(120, 105, 90, 0.45)'
-        ctx.lineWidth = 2
-        ctx.strokeRect(x, y, tileSize, tileSize)
       }
     }
-
-    // Specular sheen
-    const sheen = ctx.createRadialGradient(512, 512, 100, 512, 512, 600)
-    sheen.addColorStop(0, 'rgba(255, 255, 255, 0.12)')
-    sheen.addColorStop(1, 'rgba(255, 255, 255, 0)')
-    ctx.fillStyle = sheen
-    ctx.fillRect(0, 0, 1024, 1024)
 
     return toTexture(canvas)
   })
 }
 
-/** Ceremonial Red Carpet Runner with Ornate Gold Geometric Border */
+/**
+ * Floor Medallion Batik Pesisir Jawa (Diameter 4-5m di tengah Base Zone)
+ * Kombinasi travertine, inlay kuningan (brass #B2935D), aksen Navy (#23364F),
+ * dan stilasi ornamen geometris flora/fauna batik pesisir khas Jawa Tengah / Semarang.
+ */
+export function createFloorMedallionTexture(): THREE.CanvasTexture {
+  return assetCache.getTexture('floor-medallion-texture', () => {
+    const [canvas, ctx] = makeCanvas(1024, 1024)
+    const cx = 512
+    const cy = 512
+
+    // 1. Lingkaran Dasar Travertine Luar
+    ctx.fillStyle = '#D8CDBB'
+    ctx.beginPath()
+    ctx.arc(cx, cy, 500, 0, Math.PI * 2)
+    ctx.fill()
+
+    // 2. Outer Brass Inlay Ring
+    ctx.strokeStyle = '#B2935D'
+    ctx.lineWidth = 12
+    ctx.beginPath()
+    ctx.arc(cx, cy, 486, 0, Math.PI * 2)
+    ctx.stroke()
+
+    // 3. Ring Muted Navy (#23364F)
+    ctx.fillStyle = '#23364F'
+    ctx.beginPath()
+    ctx.arc(cx, cy, 474, 0, Math.PI * 2)
+    ctx.fill()
+
+    // Ornamen Lingkaran Luar: Titik-titik mutiara emas (beaded border)
+    const outerBeadCount = 64
+    for (let i = 0; i < outerBeadCount; i++) {
+      const angle = (i / outerBeadCount) * Math.PI * 2
+      const bx = cx + Math.cos(angle) * 454
+      const by = cy + Math.sin(angle) * 454
+      ctx.fillStyle = '#B2935D'
+      ctx.beginPath()
+      ctx.arc(bx, by, 4.5, 0, Math.PI * 2)
+      ctx.fill()
+    }
+
+    // 4. Middle Travertine & Warm Ivory Ring
+    ctx.fillStyle = '#E9E1D3'
+    ctx.beginPath()
+    ctx.arc(cx, cy, 436, 0, Math.PI * 2)
+    ctx.fill()
+
+    ctx.strokeStyle = '#B2935D'
+    ctx.lineWidth = 6
+    ctx.beginPath()
+    ctx.arc(cx, cy, 436, 0, Math.PI * 2)
+    ctx.stroke()
+
+    // 5. Pola Stilasi Batik Pesisir Jawa (16 Daun/Kelopak Geometris)
+    const petals = 16
+    for (let i = 0; i < petals; i++) {
+      const angle = (i / petals) * Math.PI * 2
+      ctx.save()
+      ctx.translate(cx, cy)
+      ctx.rotate(angle)
+
+      // Kelopak utama navy & gold
+      ctx.fillStyle = i % 2 === 0 ? '#23364F' : '#655447'
+      ctx.beginPath()
+      ctx.moveTo(0, -220)
+      ctx.bezierCurveTo(60, -280, 50, -380, 0, -420)
+      ctx.bezierCurveTo(-50, -380, -60, -280, 0, -220)
+      ctx.fill()
+
+      // Tulang ornamen kuningan
+      ctx.strokeStyle = '#B2935D'
+      ctx.lineWidth = 4
+      ctx.beginPath()
+      ctx.moveTo(0, -230)
+      ctx.lineTo(0, -410)
+      ctx.stroke()
+
+      // Isen-isen batik (garis arsir halus)
+      ctx.strokeStyle = 'rgba(233, 225, 211, 0.45)'
+      ctx.lineWidth = 2
+      for (let k = 1; k <= 4; k++) {
+        const offset = k * 35
+        ctx.beginPath()
+        ctx.moveTo(0, -240 - offset)
+        ctx.lineTo(18, -255 - offset)
+        ctx.moveTo(0, -240 - offset)
+        ctx.lineTo(-18, -255 - offset)
+        ctx.stroke()
+      }
+
+      ctx.restore()
+    }
+
+    // 6. Cincin Tengah Brass & Travertine
+    ctx.fillStyle = '#D8CDBB'
+    ctx.beginPath()
+    ctx.arc(cx, cy, 210, 0, Math.PI * 2)
+    ctx.fill()
+
+    ctx.strokeStyle = '#B2935D'
+    ctx.lineWidth = 8
+    ctx.beginPath()
+    ctx.arc(cx, cy, 210, 0, Math.PI * 2)
+    ctx.stroke()
+
+    // 7. Bintang Surya 8 Arah (Compass Rose / Simbol Kemakmuran Nusantara)
+    for (let i = 0; i < 8; i++) {
+      const angle = (i / 8) * Math.PI * 2
+      ctx.save()
+      ctx.translate(cx, cy)
+      ctx.rotate(angle)
+
+      // Sisi terang emas
+      ctx.fillStyle = '#B2935D'
+      ctx.beginPath()
+      ctx.moveTo(0, 0)
+      ctx.lineTo(0, -190)
+      ctx.lineTo(24, -50)
+      ctx.closePath()
+      ctx.fill()
+
+      // Sisi gelap navy
+      ctx.fillStyle = '#23364F'
+      ctx.beginPath()
+      ctx.moveTo(0, 0)
+      ctx.lineTo(0, -190)
+      ctx.lineTo(-24, -50)
+      ctx.closePath()
+      ctx.fill()
+
+      ctx.restore()
+    }
+
+    // 8. Titik Pusat Inti Medallion
+    ctx.fillStyle = '#23364F'
+    ctx.beginPath()
+    ctx.arc(cx, cy, 45, 0, Math.PI * 2)
+    ctx.fill()
+
+    ctx.fillStyle = '#B2935D'
+    ctx.beginPath()
+    ctx.arc(cx, cy, 32, 0, Math.PI * 2)
+    ctx.fill()
+
+    ctx.fillStyle = '#fffaf2'
+    ctx.beginPath()
+    ctx.arc(cx, cy, 14, 0, Math.PI * 2)
+    ctx.fill()
+
+    return toTexture(canvas)
+  })
+}
+
+/** Ceremonial Carpet Runner: Deep Burgundy (#672C35) with Antique Gold (#B2935D) Border */
 export function createRedCarpetTexture(): THREE.CanvasTexture {
   return assetCache.getTexture('carpet-texture', () => {
     const [canvas, ctx] = makeCanvas(512, 1024)
 
-    // Velvet deep crimson red
-    const redGrad = ctx.createLinearGradient(0, 0, 512, 0)
-    redGrad.addColorStop(0, '#580c14')
-    redGrad.addColorStop(0.12, '#821622')
-    redGrad.addColorStop(0.5, '#9e1b28')
-    redGrad.addColorStop(0.88, '#821622')
-    redGrad.addColorStop(1, '#580c14')
-    ctx.fillStyle = redGrad
+    // Deep Burgundy velvet gradient
+    const burgundyGrad = ctx.createLinearGradient(0, 0, 512, 0)
+    burgundyGrad.addColorStop(0, '#512028')
+    burgundyGrad.addColorStop(0.12, '#672C35')
+    burgundyGrad.addColorStop(0.5, '#72323C')
+    burgundyGrad.addColorStop(0.88, '#672C35')
+    burgundyGrad.addColorStop(1, '#512028')
+    ctx.fillStyle = burgundyGrad
     ctx.fillRect(0, 0, 512, 1024)
 
-    // Subtle velvet noise / fabric grain
-    ctx.fillStyle = 'rgba(0, 0, 0, 0.08)'
+    // Subtle velvet weave grain
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.07)'
     for (let y = 0; y < 1024; y += 4) {
       ctx.fillRect(0, y, 512, 1.5)
     }
 
-    // Gold outer piping
-    ctx.fillStyle = '#d4af37'
+    // Antique Gold outer piping (#B2935D)
+    ctx.fillStyle = '#B2935D'
     ctx.fillRect(12, 0, 8, 1024)
     ctx.fillRect(512 - 20, 0, 8, 1024)
 
-    // Gold patterned inner borders
-    ctx.fillStyle = '#f3cf65'
+    // Antique Gold inner border line
+    ctx.fillStyle = '#C2A46E'
     ctx.fillRect(28, 0, 4, 1024)
     ctx.fillRect(512 - 32, 0, 4, 1024)
 
-    // Repeating geometric gold diamond motifs along borders
-    ctx.fillStyle = '#e6be44'
+    // Repeating geometric Antique Gold diamond motifs along borders
+    ctx.fillStyle = '#B2935D'
     for (let y = 16; y < 1024; y += 32) {
       // Left border motifs
       ctx.beginPath()
@@ -243,24 +401,20 @@ export function createFounderPortraitCanvas(founder: Founder, index: number): HT
   ctx.fillRect(0, 0, 600, 750)
 
   // Bottom Nameplate integrated on the canvas
-  ctx.fillStyle = 'rgba(11, 29, 58, 0.92)'
+  ctx.fillStyle = 'rgba(11, 29, 58, 0.94)'
   ctx.fillRect(30, 610, 540, 105)
   ctx.strokeStyle = '#d4af37'
-  ctx.lineWidth = 2
+  ctx.lineWidth = 2.5
   ctx.strokeRect(34, 614, 532, 97)
 
   ctx.textAlign = 'center'
-  ctx.fillStyle = '#f8f4eb'
-  fitFont(ctx, founder.name, 'Georgia, serif', 'bold', 'normal', 500, 28, 18)
-  ctx.fillText(founder.name, 300, 650)
+  ctx.fillStyle = '#ffffff'
+  fitFont(ctx, founder.name, 'Georgia, serif', 'bold', 'normal', 510, 32, 20)
+  ctx.fillText(founder.name, 300, 654)
 
-  ctx.fillStyle = '#d4af37'
-  fitFont(ctx, founder.title, 'Georgia, serif', 'normal', 'italic', 500, 17, 12)
-  ctx.fillText(founder.title, 300, 678)
-
-  ctx.fillStyle = '#baa788'
-  ctx.font = '13px sans-serif'
-  ctx.fillText(founder.years, 300, 700)
+  ctx.fillStyle = '#f5d372'
+  fitFont(ctx, founder.title, 'Georgia, serif', 'normal', 'italic', 510, 20, 13)
+  ctx.fillText(founder.title, 300, 688)
 
   return canvas
 }
@@ -268,6 +422,66 @@ export function createFounderPortraitCanvas(founder: Founder, index: number): HT
 export function createFounderPortraitTexture(founder: Founder, index: number): THREE.CanvasTexture {
   return assetCache.getTexture(`founder-portrait-${founder.id}`, () => {
     return toTexture(createFounderPortraitCanvas(founder, index))
+  })
+}
+
+export function createFounderPlaqueTexture(founder: Founder, isMainFounder = false): THREE.CanvasTexture {
+  return assetCache.getTexture(`founder-plaque-v3-${founder.id}-${isMainFounder}`, () => {
+    const [canvas, ctx] = makeCanvas(1024, 220)
+    // Deep rich dark obsidian lacquer background
+    ctx.fillStyle = isMainFounder ? '#160d06' : '#0b1626'
+    ctx.fillRect(0, 0, 1024, 220)
+
+    // Brushed gold brass outer border
+    ctx.strokeStyle = isMainFounder ? '#d4af37' : '#caa152'
+    ctx.lineWidth = 6
+    ctx.strokeRect(6, 6, 1012, 208)
+
+    // Inner filigree fine border
+    ctx.strokeStyle = 'rgba(245, 218, 119, 0.6)'
+    ctx.lineWidth = 2
+    ctx.strokeRect(16, 16, 992, 188)
+
+    // Corner decorative brass accents
+    const corners = [
+      [26, 26],
+      [998, 26],
+      [26, 194],
+      [998, 194],
+    ]
+    ctx.fillStyle = '#f5d372'
+    for (const [cx, cy] of corners) {
+      ctx.beginPath()
+      ctx.arc(cx, cy, 4.5, 0, Math.PI * 2)
+      ctx.fill()
+    }
+
+    ctx.textAlign = 'center'
+    const subtitleText =
+      founder.category === 'rektorat'
+        ? founder.title
+        : founder.tenure
+          ? `${founder.title ? `${founder.title} • ` : ''}Masa Jabatan: ${founder.tenure}`
+          : founder.title
+
+    if (subtitleText) {
+      // 1. Full Name: Large, bold, majestic serif (WHITE / IVORY)
+      ctx.fillStyle = '#ffffff'
+      fitFont(ctx, founder.name, 'Georgia, "Times New Roman", serif', 'bold', 'normal', 950, 52, 34)
+      ctx.fillText(founder.name, 512, 88)
+
+      // 2. Official Title & Tenure Years: Prominent luminous gold
+      ctx.fillStyle = isMainFounder ? '#f5d372' : '#e6c368'
+      fitFont(ctx, subtitleText, 'sans-serif', 'bold', 'normal', 950, 30, 20)
+      ctx.fillText(subtitleText, 512, 158)
+    } else {
+      // Single Name centered vertically in huge bold serif
+      ctx.fillStyle = '#ffffff'
+      fitFont(ctx, founder.name, 'Georgia, "Times New Roman", serif', 'bold', 'normal', 950, 58, 38)
+      ctx.fillText(founder.name, 512, 120)
+    }
+
+    return toTexture(canvas)
   })
 }
 
@@ -326,7 +540,24 @@ export function createHistoryPanelCanvas(exhibit: HistoryExhibit): HTMLCanvasEle
   ctx.strokeRect(60, 190, 680, 420)
 
   // Visual content inside document box based on category
-  if (exhibit.category === 'decree' || exhibit.category === 'archive') {
+  if (!exhibit.fullContent) {
+    // Blank Archival Frame - Content emptied (only authentic Undip documents are shown)
+    ctx.fillStyle = '#f7f4ed'
+    ctx.fillRect(60, 190, 680, 420)
+    ctx.strokeStyle = '#d8cbba'
+    ctx.lineWidth = 1.5
+    ctx.setLineDash([6, 6])
+    ctx.strokeRect(80, 210, 640, 380)
+    ctx.setLineDash([])
+
+    ctx.textAlign = 'center'
+    ctx.fillStyle = '#8c7d6b'
+    ctx.font = 'bold 20px Georgia, serif'
+    ctx.fillText('[ MATERI DIKOSONGKAN ]', 400, 380)
+    ctx.font = 'italic 15px sans-serif'
+    ctx.fillStyle = '#a89d8f'
+    ctx.fillText('(Menunggu Dokumen Pendukung Resmi Undip)', 400, 415)
+  } else if (exhibit.category === 'decree' || exhibit.category === 'archive') {
     // Official Government / Notary Document Layout
     ctx.fillStyle = '#222'
     ctx.font = 'bold 22px "Times New Roman", serif'
@@ -1189,7 +1420,7 @@ export function createPrasastiTexture(): THREE.CanvasTexture {
     ctx.fill()
     ctx.fillStyle = '#ffd966'
     ctx.font = 'bold 36px Georgia, serif'
-    ctx.fillText('🏛️', 512, 172)
+    ctx.fillText('', 512, 172)
 
     // Sub-heading
     ctx.fillStyle = '#d4af37'
@@ -1508,7 +1739,7 @@ export function createStatueDataURL(): string {
 
   ctx.fillStyle = '#ffffff'
   ctx.font = '72px sans-serif'
-  ctx.fillText('🐎', 400, 445)
+  ctx.fillText('UNDIP', 400, 445)
 
   ctx.fillStyle = '#f3f4f6'
   ctx.font = '16px Georgia, serif'

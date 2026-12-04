@@ -1,26 +1,33 @@
-import { useMemo } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import * as THREE from 'three'
 import type { CeremonialPodiumProps } from './types'
+import undipProfileVideo from '../../assets/video/Video-Profile-UNDIP-(2025-2029)-UNDIP-Noble-(Bermartabat)-UNDIP-Valuable-(Bermanfaat).mp4'
 import {
-  createPrasastiTexture,
   createIndonesianFlagTexture,
   createUndipFlagTexture,
   createUndipWallTypographyTexture,
   createOfficialUndipLogoTexture,
-  createIvoryGraniteTexture,
 } from './textures'
 import { HALL } from './layout'
 import { assetCache } from './cache'
+import { MaterialLibrary } from '../graphics'
 
 /**
  * Modern Architectural LED Ring Pendant Chandelier
- * Securely anchored to the grand ceiling surface (HALL.height = 8.8m)
+ * Securely anchored to the grand ceiling surface (HALL.height = 14.5m)
  * with continuous brass aircraft suspension cables and architectural ceiling canopy,
  * eliminating any mid-air floating appearance.
  */
-function LedRingPendantChandelier({ position }: { position: [number, number, number] }) {
-  // Height difference from chandelier ring (y=4.8) to ceiling (y=8.8) is exactly 4.0m
-  const ceilingDist = 4.0
+function LedRingPendantChandelier({
+  position,
+  isMobile: _isMobile = false,
+}: {
+  position: [number, number, number]
+  isMobile?: boolean
+}) {
+  // Distance from chandelier ring to grand atrium ceiling (HALL.height = 14.5m)
+  // Ensures cables and canopy plate firmly anchor into the ceiling instead of floating in mid-air.
+  const ceilingDist = HALL.height - position[1]
 
   return (
     <group position={position}>
@@ -70,18 +77,18 @@ function LedRingPendantChandelier({ position }: { position: [number, number, num
       {/* Outer Ring Torus (Diameter ~2.6m) */}
       <group position={[0, 0, 0]} rotation={[Math.PI / 2, 0, 0]}>
         {/* Outer Brushed Brass Casing */}
-        <mesh castShadow>
-          <torusGeometry args={[1.3, 0.026, 16, 48]} />
+        <mesh>
+          <torusGeometry args={[1.3, 0.026, 12, 32]} />
           <meshStandardMaterial color="#c5a059" metalness={0.88} roughness={0.22} />
         </mesh>
         {/* Outer Warm Cream LED Diffuser Ring */}
         <mesh position={[0, 0, 0.012]}>
-          <torusGeometry args={[1.3, 0.016, 16, 48]} />
+          <torusGeometry args={[1.3, 0.016, 12, 32]} />
           <meshStandardMaterial
-            color="#fff8ed"
-            emissive="#ffdca3"
-            emissiveIntensity={3.2}
-            roughness={0.2}
+            color="#fffdf8"
+            emissive="#fff6e8"
+            emissiveIntensity={1.8}
+            roughness={0.25}
           />
         </mesh>
       </group>
@@ -89,30 +96,23 @@ function LedRingPendantChandelier({ position }: { position: [number, number, num
       {/* Inner Ring Torus (Diameter ~1.6m) */}
       <group position={[0, -0.12, 0]} rotation={[Math.PI / 2, 0, 0]}>
         {/* Inner Brushed Brass Casing */}
-        <mesh castShadow>
-          <torusGeometry args={[0.8, 0.022, 16, 40]} />
+        <mesh>
+          <torusGeometry args={[0.8, 0.022, 12, 28]} />
           <meshStandardMaterial color="#c5a059" metalness={0.88} roughness={0.22} />
         </mesh>
         {/* Inner Warm Cream LED Diffuser Ring */}
         <mesh position={[0, 0, 0.012]}>
-          <torusGeometry args={[0.8, 0.014, 16, 40]} />
+          <torusGeometry args={[0.8, 0.014, 12, 28]} />
           <meshStandardMaterial
-            color="#fff8ed"
-            emissive="#ffdca3"
-            emissiveIntensity={3.2}
-            roughness={0.2}
+            color="#fffdf8"
+            emissive="#fff6e8"
+            emissiveIntensity={1.8}
+            roughness={0.25}
           />
         </mesh>
       </group>
 
-      {/* Soft Warm Cream Downward Illumination onto Dais (Gentle, non-glaring) */}
-      <pointLight
-        position={[0, -0.4, 0]}
-        color="#fff3e0"
-        intensity={24}
-        distance={10.0}
-        decay={2}
-      />
+      {/* Soft Warm Ivory Downward Illumination removed for lightweight ambient lighting */}
     </group>
   )
 }
@@ -135,7 +135,7 @@ function StaticCurvedFlag({
   texture,
 }: StaticFlagProps) {
   const geom = useMemo(() => {
-    const g = new THREE.PlaneGeometry(width, height, 16, 8)
+    const g = new THREE.PlaneGeometry(width, height, 24, 14)
     const pos = g.attributes.position
     for (let i = 0; i < pos.count; i++) {
       const u = pos.getX(i)
@@ -151,11 +151,11 @@ function StaticCurvedFlag({
   }, [width, height])
 
   return (
-    <mesh position={position} geometry={geom} castShadow>
+    <mesh position={position} geometry={geom}>
       <meshStandardMaterial
         map={texture}
-        roughness={0.45}
-        metalness={0.08}
+        roughness={0.72}
+        metalness={0.04}
         side={THREE.DoubleSide}
       />
     </mesh>
@@ -177,48 +177,92 @@ export function CeremonialPodium({
   position,
   isSelected: _isSelected,
   isHovered: _isHovered,
-  onSelect,
-  onHover,
-  onSelectPrasasti,
+  isMobile = false,
+  showBoardVideo = false,
+  onSelect: _onSelect,
+  onHover: _onHover,
+  onSelectPrasasti: _onSelectPrasasti,
 }: CeremonialPodiumProps) {
-  const prasastiTexture = useMemo(() => createPrasastiTexture(), [])
+  const [videoTexture, setVideoTexture] = useState<THREE.VideoTexture | null>(null)
+
+  useEffect(() => {
+    if (!showBoardVideo) {
+      setVideoTexture(null)
+      return
+    }
+
+    const video = document.createElement('video')
+    video.src = undipProfileVideo
+    video.muted = true
+    video.defaultMuted = true
+    video.loop = true
+    video.playsInline = true
+    video.autoplay = true
+    video.crossOrigin = 'anonymous'
+
+    const tex = new THREE.VideoTexture(video)
+    tex.colorSpace = THREE.SRGBColorSpace
+    tex.minFilter = THREE.LinearFilter
+    tex.magFilter = THREE.LinearFilter
+
+    setVideoTexture(tex)
+
+    const playPromise = video.play()
+    if (playPromise && typeof playPromise.catch === 'function') {
+      playPromise.catch(() => {
+        // Ignore browser autoplay restrictions if any
+      })
+    }
+
+    return () => {
+      video.pause()
+      video.removeAttribute('src')
+      video.load()
+      tex.dispose()
+      setVideoTexture(null)
+    }
+  }, [showBoardVideo])
   const wallTitleTexture = useMemo(() => createUndipWallTypographyTexture(), [])
   const indoFlagTexture = useMemo(() => createIndonesianFlagTexture(), [])
   const undipFlagTexture = useMemo(() => createUndipFlagTexture(), [])
-  const ivoryGraniteTexture = useMemo(() => createIvoryGraniteTexture(), [])
 
   // Load the official Undip shield logo from the user's reference photo (auto-cleaned background)
   const officialLogoTexture = useMemo(() => createOfficialUndipLogoTexture(), [])
 
   const baseMaterials = useMemo(() => {
     return {
-      ivoryGraniteMaterial: assetCache.getMaterial(
-        'pod-pure-ivory-granite-v4',
-        () =>
-          new THREE.MeshStandardMaterial({
-            map: ivoryGraniteTexture,
-            color: '#ffffff',
-            roughness: 0.95, // Pure honed matte natural stone - zero specular reflection
-            metalness: 0.0,
-          }),
+      marbleBoard: assetCache.getPBRMaterial(
+        'pod-marble005-board',
+        'marble-undip',
+        {
+          color: '#ffffff',
+          repeat: [2, 1],
+          roughness: 0.22,
+          metalness: 0.08,
+          normalScale: 0.35,
+        },
       ),
-      futuristicWood: assetCache.getMaterial(
-        'pod-futuristic-wood',
-        () =>
-          new THREE.MeshStandardMaterial({
-            color: '#8c5828',
-            roughness: 0.55,
-            metalness: 0.05,
-          }),
+      futuristicWood: assetCache.getPBRMaterial(
+        'pod-wood-frame-light-v4',
+        'wood-light',
+        {
+          color: '#ffffff', // Kayu cerah Wood026 untuk papan Undip
+          repeat: [4, 2],
+          roughness: 0.38,
+          metalness: 0.05,
+          normalScale: 0.5,
+        },
       ),
-      woodSlat: assetCache.getMaterial(
-        'pod-wood-slat',
-        () =>
-          new THREE.MeshStandardMaterial({
-            color: '#6e401b',
-            roughness: 0.58,
-            metalness: 0.05,
-          }),
+      woodSlat: assetCache.getPBRMaterial(
+        'pod-wood-slat-light-v4',
+        'wood-light',
+        {
+          color: '#ffffff', // Kayu cerah Wood026 untuk papan Undip
+          repeat: [1, 4],
+          roughness: 0.40,
+          metalness: 0.05,
+          normalScale: 0.5,
+        },
       ),
       warmCoveLightGlow: assetCache.getMaterial(
         'pod-warm-cove-glow',
@@ -231,61 +275,63 @@ export function CeremonialPodium({
             metalness: 0.05,
           }),
       ),
-      teakWood: assetCache.getMaterial(
-        'pod-teak-wood',
-        () =>
-          new THREE.MeshStandardMaterial({
-            color: '#3d2516',
-            roughness: 0.52,
-            metalness: 0.08,
-          }),
+      teakWood: assetCache.getPBRMaterial(
+        'pod-wood-frame-dark-v3',
+        'wood-dark',
+        {
+          color: '#ffffff',
+          repeat: [4, 2],
+          roughness: 0.42,
+        },
       ),
-      darkTeakCarved: assetCache.getMaterial(
-        'pod-dark-teak',
-        () =>
-          new THREE.MeshStandardMaterial({
-            color: '#2a180e',
-            roughness: 0.58,
-            metalness: 0.08,
-          }),
+      darkTeakCarved: assetCache.getPBRMaterial(
+        'pod-wood-carved-dark-v3',
+        'wood-dark',
+        {
+          color: '#ffffff',
+          repeat: [2, 2],
+          roughness: 0.45,
+        },
       ),
-      navyWallPanel: assetCache.getMaterial(
-        'pod-navy-wall-matte-v4',
-        () =>
-          new THREE.MeshStandardMaterial({
-            color: '#122c54',
-            roughness: 0.92, // Matte museum architectural paint - zero specular reflection
-            metalness: 0.0,
-          }),
+      navyWallPanel: assetCache.getPBRMaterial(
+        'pod-navy-velvet-wall-v2',
+        'fabric-velvet',
+        {
+          color: '#3b82f6', // Biru royal navy nyata & luminous, tidak hitam pekat!
+          repeat: [12, 6],
+          roughness: 0.85,
+          metalness: 0.04,
+          normalScale: 0.45,
+        },
       ),
-      navyPanel: assetCache.getMaterial(
-        'pod-navy-panel-matte-v4',
-        () =>
-          new THREE.MeshStandardMaterial({
-            color: '#163666',
-            roughness: 0.92,
-            metalness: 0.0,
-          }),
+      navyPanel: assetCache.getPBRMaterial(
+        'pod-navy-velvet-panel-v2',
+        'fabric-velvet',
+        {
+          color: '#4b88e6',
+          repeat: [6, 4],
+          roughness: 0.85,
+          metalness: 0.04,
+          normalScale: 0.35,
+        },
       ),
-      goldTrim: assetCache.getMaterial(
-        'pod-gold-trim-satin-v4',
-        () =>
-          new THREE.MeshStandardMaterial({
-            color: '#d4af37',
-            roughness: 0.52, // Satin brushed brass - soft diffuse, no sharp hotspot glare
-            metalness: 0.7,
-          }),
+      goldTrim: assetCache.getPBRMaterial(
+        'pod-gold-metal-pbr',
+        'metal-gold',
+        {
+          color: '#ffffff',
+          roughness: 0.28,
+          metalness: 0.88,
+        },
       ),
-      goldBright: assetCache.getMaterial(
-        'pod-gold-bright-satin-v4',
-        () =>
-          new THREE.MeshStandardMaterial({
-            color: '#f9d342',
-            emissive: '#d4af37',
-            emissiveIntensity: 0.05,
-            roughness: 0.52,
-            metalness: 0.65,
-          }),
+      goldBright: assetCache.getPBRMaterial(
+        'pod-gold-bright-metal-pbr',
+        'metal-gold',
+        {
+          color: '#ffffff',
+          roughness: 0.22,
+          metalness: 0.92,
+        },
       ),
       blackGranite: assetCache.getMaterial(
         'pod-black-granite',
@@ -296,24 +342,8 @@ export function CeremonialPodium({
             metalness: 0.3,
           }),
       ),
-      redVelvet: assetCache.getMaterial(
-        'pod-red-velvet',
-        () =>
-          new THREE.MeshStandardMaterial({
-            color: '#8b151b',
-            roughness: 0.9,
-            metalness: 0.05,
-          }),
-      ),
-      goldBrass: assetCache.getMaterial(
-        'pod-gold-brass',
-        () =>
-          new THREE.MeshStandardMaterial({
-            color: '#c59f48',
-            roughness: 0.3,
-            metalness: 0.85,
-          }),
-      ),
+      redVelvet: MaterialLibrary.royalVelvet('#8b151b'),
+      goldBrass: MaterialLibrary.antiqueBrass(false),
       leatherBlotter: assetCache.getMaterial(
         'pod-leather-blotter',
         () =>
@@ -323,14 +353,7 @@ export function CeremonialPodium({
             metalness: 0.1,
           }),
       ),
-      parchment: assetCache.getMaterial(
-        'pod-parchment',
-        () =>
-          new THREE.MeshStandardMaterial({
-            color: '#f4ecd8',
-            roughness: 0.8,
-          }),
-      ),
+      parchment: MaterialLibrary.parchmentPaper('#f4ecd8'),
       microphoneChrome: assetCache.getMaterial(
         'pod-mic-chrome',
         () =>
@@ -397,30 +420,19 @@ export function CeremonialPodium({
           <group key={`recessed-can-${ri}`} position={[rx, height / 2 - 0.14, 0.35]}>
             {/* Outer Canister Bezel Ring */}
             <mesh rotation={[Math.PI / 2, 0, 0]}>
-              <cylinderGeometry args={[0.18, 0.18, 0.06, 24]} />
+              <cylinderGeometry args={[0.18, 0.18, 0.06, 14]} />
               <primitive object={materials.goldTrim} attach="material" />
             </mesh>
             {/* Frosted Warm Cream LED Diode Lens */}
             <mesh position={[0, -0.015, 0]} rotation={[Math.PI / 2, 0, 0]}>
-              <cylinderGeometry args={[0.13, 0.13, 0.02, 24]} />
+              <cylinderGeometry args={[0.13, 0.13, 0.02, 14]} />
               <meshStandardMaterial
                 color="#fffcf5"
                 emissive="#ffedd0"
-                emissiveIntensity={3.6}
-                roughness={0.15}
+                emissiveIntensity={1.6}
+                roughness={0.25}
               />
             </mesh>
-            {/* Downward Focused Soft Warm Cream Spot */}
-            <spotLight
-              position={[0, -0.05, 0]}
-              target-position={[0, -5.0, 0]}
-              color="#fff4df"
-              intensity={32}
-              angle={0.52}
-              penumbra={0.7}
-              distance={11.0}
-              decay={2}
-            />
           </group>
         ))}
 
@@ -457,9 +469,9 @@ export function CeremonialPodium({
 
         {/* ============================================================
             LAYER 2: FUTURISTIC ARCHITECTURAL TIMBER & WOOD SLAT FEATURE
-            (Overlays Layer 1 in the Center, wide horizontal rectangle: 9.0m x 5.2m)
+            (Diposisikan di Mezzanine Lantai 2: Y = 2.8m di atas relasi dinding)
             ============================================================ */}
-        <group position={[0, 0.05, 0.07]}>
+        <group position={[0, 2.65, 0.07]}>
           {/* Main Architectural Wood Backing Frame (Rectangle: 9.0m x 5.2m) */}
           <mesh castShadow receiveShadow>
             <boxGeometry args={[9.0, 5.2, 0.06]} />
@@ -509,49 +521,91 @@ export function CeremonialPodium({
           ))}
 
           {/* ============================================================
-              WARM LIGHT KUNING: COVE LIGHTING ON INNER REVEAL OF LAYER 2
+              LED OREN FAJAR EMAS: MENGELILINGI BINGKAI MONUMEN
               ============================================================ */}
-          {/* Top Cove Strip */}
-          <mesh position={[0, 2.35, 0.05]}>
-            <boxGeometry args={[8.4, 0.035, 0.035]} />
-            <primitive object={materials.warmCoveLightGlow} attach="material" />
+          {/* Top LED Strip */}
+          <mesh position={[0, 2.35, 0.08]}>
+            <boxGeometry args={[8.44, 0.06, 0.05]} />
+            <meshStandardMaterial color="#ffcc66" emissive="#ff8c1a" emissiveIntensity={5.2} roughness={0.2} />
           </mesh>
-          {/* Bottom Cove Strip */}
-          <mesh position={[0, -2.35, 0.05]}>
-            <boxGeometry args={[8.4, 0.035, 0.035]} />
-            <primitive object={materials.warmCoveLightGlow} attach="material" />
+          {/* Bottom LED Strip */}
+          <mesh position={[0, -2.35, 0.08]}>
+            <boxGeometry args={[8.44, 0.06, 0.05]} />
+            <meshStandardMaterial color="#ffcc66" emissive="#ff8c1a" emissiveIntensity={5.2} roughness={0.2} />
           </mesh>
-          {/* Left Cove Strip */}
-          <mesh position={[-4.1, 0, 0.05]}>
-            <boxGeometry args={[0.035, 4.7, 0.035]} />
-            <primitive object={materials.warmCoveLightGlow} attach="material" />
+          {/* Left LED Strip */}
+          <mesh position={[-4.12, 0, 0.08]}>
+            <boxGeometry args={[0.06, 4.74, 0.05]} />
+            <meshStandardMaterial color="#ffcc66" emissive="#ff8c1a" emissiveIntensity={5.2} roughness={0.2} />
           </mesh>
-          {/* Right Cove Strip */}
-          <mesh position={[4.1, 0, 0.05]}>
-            <boxGeometry args={[0.035, 4.7, 0.035]} />
-            <primitive object={materials.warmCoveLightGlow} attach="material" />
+          {/* Right LED Strip */}
+          <mesh position={[4.12, 0, 0.08]}>
+            <boxGeometry args={[0.06, 4.74, 0.05]} />
+            <meshStandardMaterial color="#ffcc66" emissive="#ff8c1a" emissiveIntensity={5.2} roughness={0.2} />
           </mesh>
 
-          {/* Architectural Cove Lighting is provided softly and uniformly
-              by the emissive cove channels and indirect back-glow mesh,
-              completely removing harsh localized point-light flare hotspots */}
+          {/* ============================================================
+              LAMPU SOROT GALERI MENYALA TERANG DI ATAS PAPAN UNDIP
+              ============================================================ */}
+          {[-2.8, 0, 2.8].map((lx, li) => (
+            <group key={`board-spot-${li}`} position={[lx, 2.85, 0.25]}>
+              {/* Lengan Penyangga Lampu Sorot */}
+              <mesh position={[0, 0.05, -0.15]} rotation={[0.4, 0, 0]}>
+                <cylinderGeometry args={[0.02, 0.02, 0.35, 10]} />
+                <primitive object={materials.goldTrim} attach="material" />
+              </mesh>
+              {/* Rumah Lampu Sorot Emas */}
+              <mesh position={[0, 0, 0.05]} rotation={[0.6, 0, 0]}>
+                <cylinderGeometry args={[0.12, 0.16, 0.28, 16]} />
+                <primitive object={materials.goldBright} attach="material" />
+              </mesh>
+              {/* Lensa LED Terang Menyala */}
+              <mesh position={[0, -0.1, 0.14]} rotation={[0.6, 0, 0]}>
+                <circleGeometry args={[0.13, 16]} />
+                <meshStandardMaterial
+                  color="#ffffff"
+                  emissive="#fff2cf"
+                  emissiveIntensity={6.5}
+                />
+              </mesh>
+            </group>
+          ))}
+          {/* Sumber Cahaya Real-time Terfokus Sorot Papan Undip (Teroptimasi 1 Light) */}
+          {!isMobile && (
+            <pointLight position={[0, 1.8, 1.8]} color="#ffefc8" intensity={8.0} distance={12} decay={1.8} />
+          )}
 
           {/* ============================================================
               LAYER 3: POLISHED IVORY GRANITE RECTANGULAR MONOLITH
-              "kalau layer2 persegi panjang, layer 3 juga dibuat sama, bedanya nanti ada gap diantara mereka"
-              Layer 2: 9.0m x 5.2m
-              Layer 3: 7.8m x 4.2m (Uniform 60cm lateral reveal & 50cm vertical reveal gap!)
               ============================================================ */}
           <group position={[0, 0, 0.12]}>
-            {/* Architectural Indirect Cove Backlight behind Layer 3 */}
+            {/* Architectural Indirect Dawn-Orange-Gold Backlight behind Layer 3 */}
             <mesh position={[0, 0, -0.015]}>
-              <boxGeometry args={[7.84, 4.24, 0.02]} />
+              <boxGeometry args={[7.98, 4.38, 0.03]} />
               <meshStandardMaterial
-                color="#ffecc7"
-                emissive="#ffb74d"
-                emissiveIntensity={2.2}
-                roughness={0.4}
+                color="#ffcc66"
+                emissive="#ff8811"
+                emissiveIntensity={4.2}
+                roughness={0.25}
               />
+            </mesh>
+
+            {/* Garis LED Oren Fajar Emas Tampak Depan di Sekeliling Bingkai */}
+            <mesh position={[0, 2.15, 0.032]}>
+              <boxGeometry args={[7.92, 0.045, 0.025]} />
+              <meshStandardMaterial color="#ffd175" emissive="#ff921f" emissiveIntensity={4.8} roughness={0.2} />
+            </mesh>
+            <mesh position={[0, -2.15, 0.032]}>
+              <boxGeometry args={[7.92, 0.045, 0.025]} />
+              <meshStandardMaterial color="#ffd175" emissive="#ff921f" emissiveIntensity={4.8} roughness={0.2} />
+            </mesh>
+            <mesh position={[-3.94, 0, 0.032]}>
+              <boxGeometry args={[0.045, 4.34, 0.025]} />
+              <meshStandardMaterial color="#ffd175" emissive="#ff921f" emissiveIntensity={4.8} roughness={0.2} />
+            </mesh>
+            <mesh position={[3.94, 0, 0.032]}>
+              <boxGeometry args={[0.045, 4.34, 0.025]} />
+              <meshStandardMaterial color="#ffd175" emissive="#ff921f" emissiveIntensity={4.8} roughness={0.2} />
             </mesh>
 
             {/* Gilded Bevel Perimeter Trim for Granite Slab */}
@@ -560,10 +614,23 @@ export function CeremonialPodium({
               <primitive object={materials.goldTrim} attach="material" />
             </mesh>
 
-            {/* Main Pure Ivory Granite Slab (Matte Honed, Zero specular glare) */}
+            {/* Main Marble005 Undip Board Slab (Polished Crema Marble PBR) */}
             <mesh position={[0, 0, 0.015]} castShadow receiveShadow>
               <boxGeometry args={[7.8, 4.2, 0.05]} />
-              <primitive object={materials.ivoryGraniteMaterial} attach="material" />
+              <primitive object={materials.marbleBoard} attach="material" />
+            </mesh>
+            {/* Lapisan Pendar Soft Warm Light Tipis di Permukaan Papan */}
+            <mesh position={[0, 0, 0.042]}>
+              <planeGeometry args={[7.74, 4.14]} />
+              <meshStandardMaterial
+                color="#fff3db"
+                emissive="#ffdca3"
+                emissiveIntensity={0.24}
+                transparent
+                opacity={0.22}
+                roughness={0.95}
+                metalness={0}
+              />
             </mesh>
 
             {/* ============================================================
@@ -573,303 +640,109 @@ export function CeremonialPodium({
                 ============================================================ */}
 
             {/* 1. OFFICIAL UNDIP SHIELD LOGO (CENTERED & MATTE DIFFUSE) */}
-            <mesh position={[0, 0.65, 0.045]}>
-              <planeGeometry args={[1.65, 1.95]} />
-              <meshStandardMaterial
-                map={officialLogoTexture}
-                transparent
-                roughness={0.88}
-                metalness={0.0}
-              />
-            </mesh>
+            {!showBoardVideo && (
+              <>
+                <mesh position={[0, 0.65, 0.045]}>
+                  <planeGeometry args={[1.65, 1.95]} />
+                  <meshStandardMaterial
+                    map={officialLogoTexture}
+                    transparent
+                    roughness={0.88}
+                    metalness={0.0}
+                  />
+                </mesh>
 
-            {/* 2. GRAND ARCHITECTURAL TYPOGRAPHY: "UNIVERSITAS DIPONEGORO" (MATTE NAVY) */}
-            <mesh position={[0, -0.92, 0.045]}>
-              <planeGeometry args={[6.6, 1.65]} />
-              <meshStandardMaterial
-                map={wallTitleTexture}
-                transparent
-                roughness={0.88}
-                metalness={0.0}
-              />
-            </mesh>
+                {/* 2. GRAND ARCHITECTURAL TYPOGRAPHY: "UNIVERSITAS DIPONEGORO" (MATTE NAVY) */}
+                <mesh position={[0, -0.92, 0.045]}>
+                  <planeGeometry args={[6.6, 1.65]} />
+                  <meshStandardMaterial
+                    map={wallTitleTexture}
+                    transparent
+                    roughness={0.88}
+                    metalness={0.0}
+                  />
+                </mesh>
+              </>
+            )}
+
+            {/* 3. VIDEO SHORT UNDIP AUTOPLAY MUTED (MUNCUL SETELAH CINEMATIC KAMERA SELESAI) */}
+            {showBoardVideo && videoTexture && (
+              <mesh position={[0, 0, 0.05]}>
+                <planeGeometry args={[7.74, 4.14]} />
+                <meshBasicMaterial map={videoTexture} toneMapped={false} />
+              </mesh>
+            )}
           </group>
         </group>
       </group>
 
       {/* ============================================================
           MODERN ARCHITECTURAL LED RING PENDANT CHANDELIER
-          Suspended gracefully from the ceiling above the stage dais
+          Suspended gracefully above the podium dais in front of the monument board
+          (Dimundurkan ke belakang agar tidak bertubrukan dengan patung)
           ============================================================ */}
-      <LedRingPendantChandelier position={[0, 4.8, 0.4]} />
+      <LedRingPendantChandelier position={[0, 5.5, -3.8]} isMobile={isMobile} />
 
       {/* ============================================================
-          5. STAGE DAIS & CEREMONIAL PODIUM
+          CEREMONIAL FLAGS (RIGHT FLANK)
           ============================================================ */}
-      <group
-        onPointerOver={(e) => {
-          e.stopPropagation()
-          onHover('podium')
-        }}
-        onPointerOut={(e) => {
-          e.stopPropagation()
-          onHover(null)
-        }}
-        onClick={(e) => {
-          e.stopPropagation()
-          onSelect()
-        }}
-      >
-        {/* Tier 1 Stage Platform */}
-        <mesh position={[0, 0.1, 0]} castShadow receiveShadow>
-          <boxGeometry args={[5.6, 0.2, 3.6]} />
+      <group position={[4.0, 0, -1.8]}>
+        {/* Polished Teakwood Stand (Clean architectural timber, no clashing brass front) */}
+        <mesh position={[0, 0.08, 0]} castShadow receiveShadow>
+          <boxGeometry args={[1.9, 0.16, 0.7]} />
           <primitive object={materials.teakWood} attach="material" />
         </mesh>
-        <mesh position={[0, 0.19, 1.8]}>
-          <boxGeometry args={[5.64, 0.02, 0.04]} />
-          <primitive object={materials.goldTrim} attach="material" />
-        </mesh>
-
-        {/* Tier 2 Stage Platform */}
-        <mesh position={[0, 0.26, -0.2]} castShadow receiveShadow>
-          <boxGeometry args={[4.8, 0.16, 2.8]} />
+        <mesh position={[0, 0.162, 0]} receiveShadow>
+          <boxGeometry args={[1.84, 0.015, 0.64]} />
           <primitive object={materials.darkTeakCarved} attach="material" />
         </mesh>
-        <mesh position={[0, 0.33, 1.2]}>
-          <boxGeometry args={[4.84, 0.02, 0.04]} />
-          <primitive object={materials.goldTrim} attach="material" />
-        </mesh>
 
-        {/* Red Carpet on Stage Top */}
-        <mesh position={[0, 0.345, 0.1]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
-          <planeGeometry args={[2.6, 2.4]} />
-          <primitive object={materials.redVelvet} attach="material" />
-        </mesh>
-
-        {/* Ceremonial Carved Teakwood Podium Structure */}
-        <group position={[0, 0.34, 0.35]}>
-          {/* Base Plinth */}
-          <mesh position={[0, 0.05, 0]} castShadow receiveShadow>
-            <boxGeometry args={[1.2, 0.1, 0.8]} />
-            <primitive object={materials.darkTeakCarved} attach="material" />
-          </mesh>
-          <mesh position={[0, 0.105, 0]}>
-            <boxGeometry args={[1.16, 0.015, 0.76]} />
-            <primitive object={materials.goldTrim} attach="material" />
-          </mesh>
-
-          {/* Podium Column Body */}
-          <mesh position={[0, 0.58, 0]} castShadow receiveShadow>
-            <boxGeometry args={[1.0, 0.86, 0.65]} />
-            <primitive object={materials.teakWood} attach="material" />
-          </mesh>
-
-          {/* Carved Teak Front Frame (Clean, no weird blue plate) */}
-          <mesh position={[0, 0.58, 0.328]}>
-            <boxGeometry args={[0.84, 0.72, 0.015]} />
-            <primitive object={materials.darkTeakCarved} attach="material" />
-          </mesh>
-          <mesh position={[0, 0.58, 0.334]}>
-            <boxGeometry args={[0.82, 0.7, 0.008]} />
-            <primitive object={materials.goldTrim} attach="material" />
-          </mesh>
-
-          {/* Official Undip Shield Emblem on Podium Front */}
-          <mesh position={[0, 0.64, 0.342]}>
-            <planeGeometry args={[0.38, 0.44]} />
-            <meshStandardMaterial
-              map={officialLogoTexture}
-              transparent
-              roughness={0.25}
-              metalness={0.5}
-            />
-          </mesh>
-          <mesh position={[0, 0.34, 0.34]}>
-            <boxGeometry args={[0.7, 0.07, 0.015]} />
+        {/* Recessed Brass Sockets for flagpoles */}
+        {[-0.45, 0.45].map((sx, si) => (
+          <mesh key={si} position={[sx, 0.18, 0]} castShadow>
+            <cylinderGeometry args={[0.05, 0.065, 0.06, 16]} />
             <primitive object={materials.goldBrass} attach="material" />
           </mesh>
+        ))}
 
-          {/* Slanted Reading Desk (Cleaned up: Zero vertical glitch boards) */}
-          <group position={[0, 1.05, 0]} rotation={[0.22, 0, 0]}>
-            <mesh castShadow receiveShadow>
-              <boxGeometry args={[1.12, 0.08, 0.75]} />
-              <primitive object={materials.darkTeakCarved} attach="material" />
-            </mesh>
-
-            {/* Inset Leather Desk Blotter (Properly flat in XZ plane) */}
-            <mesh position={[0, 0.042, 0]} rotation={[-Math.PI / 2, 0, 0]}>
-              <planeGeometry args={[0.96, 0.6]} />
-              <primitive object={materials.leatherBlotter} attach="material" />
-            </mesh>
-
-            {/* Document Retaining Rail */}
-            <mesh position={[0, 0.055, 0.35]}>
-              <boxGeometry args={[1.0, 0.03, 0.03]} />
-              <primitive object={materials.goldTrim} attach="material" />
-            </mesh>
-
-            {/* Diplomatic Address Parchment Scroll (Properly flat in XZ plane) */}
-            <mesh position={[0, 0.045, 0.04]} rotation={[-Math.PI / 2, 0, 0.02]}>
-              <planeGeometry args={[0.38, 0.48]} />
-              <primitive object={materials.parchment} attach="material" />
-            </mesh>
-
-            {/* Condenser Studio Gooseneck Microphone */}
-            <group position={[0.26, 0.05, -0.15]}>
-              <mesh castShadow>
-                <cylinderGeometry args={[0.04, 0.05, 0.025, 16]} />
-                <primitive object={materials.goldTrim} attach="material" />
-              </mesh>
-              <mesh position={[0, 0.16, 0.05]} rotation={[0.3, 0, 0]} castShadow>
-                <cylinderGeometry args={[0.009, 0.009, 0.3, 10]} />
-                <primitive object={materials.microphoneChrome} attach="material" />
-              </mesh>
-              <group position={[0, 0.32, 0.12]} rotation={[0.4, 0, 0]}>
-                <mesh castShadow>
-                  <cylinderGeometry args={[0.018, 0.018, 0.08, 16]} />
-                  <primitive object={materials.microphoneChrome} attach="material" />
-                </mesh>
-                <mesh position={[0, 0.04, 0]}>
-                  <sphereGeometry args={[0.018, 16, 16]} />
-                  <primitive object={materials.microphoneChrome} attach="material" />
-                </mesh>
-              </group>
-            </group>
-          </group>
+        {/* BENDERA MERAH PUTIH */}
+        <group position={[-0.45, 0.18, 0]}>
+          {/* Brass Flagpole */}
+          <mesh position={[0, 1.8, 0]} castShadow>
+            <cylinderGeometry args={[0.022, 0.022, 3.6, 16]} />
+            <primitive object={materials.goldBrass} attach="material" />
+          </mesh>
+          <mesh position={[0, 3.65, 0]}>
+            <coneGeometry args={[0.055, 0.18, 12]} />
+            <primitive object={materials.goldBrass} attach="material" />
+          </mesh>
+          {/* Static Curved Fabric Mesh */}
+          <StaticCurvedFlag
+            position={[0.54, 2.7, 0]}
+            width={1.08}
+            height={0.72}
+            texture={indoFlagTexture}
+          />
         </group>
 
-        {/* ============================================================
-            6. MONUMENTAL PRASASTI PENDIRIAN & PERESMIAN UNDIP (LEFT FLANK)
-            ============================================================ */}
-        <group
-          position={[-4.0, 0, -1.8]}
-          onPointerOver={(e) => {
-            e.stopPropagation()
-            onHover('prasasti')
-          }}
-          onPointerOut={(e) => {
-            e.stopPropagation()
-            onHover(null)
-          }}
-          onClick={(e) => {
-            e.stopPropagation()
-            if (onSelectPrasasti) {
-              onSelectPrasasti()
-            }
-          }}
-        >
-          {/* Carved Teakwood Monument Base */}
-          <mesh position={[0, 0.14, 0]} castShadow receiveShadow>
-            <boxGeometry args={[1.75, 0.28, 1.35]} />
-            <primitive object={materials.teakWood} attach="material" />
+        {/* BENDERA PATAKA UNDIP */}
+        <group position={[0.45, 0.18, 0]}>
+          {/* Brass Flagpole */}
+          <mesh position={[0, 1.8, 0]} castShadow>
+            <cylinderGeometry args={[0.022, 0.022, 3.6, 16]} />
+            <primitive object={materials.goldBrass} attach="material" />
           </mesh>
-          <mesh position={[0, 0.285, 0]}>
-            <boxGeometry args={[1.7, 0.02, 1.3]} />
-            <primitive object={materials.goldTrim} attach="material" />
+          <mesh position={[0, 3.65, 0]}>
+            <coneGeometry args={[0.055, 0.18, 12]} />
+            <primitive object={materials.goldBrass} attach="material" />
           </mesh>
-
-          {/* Stepped Pedestal Tier 2 */}
-          <mesh position={[0, 0.44, 0]} castShadow receiveShadow>
-            <boxGeometry args={[1.5, 0.3, 1.1]} />
-            <primitive object={materials.darkTeakCarved} attach="material" />
-          </mesh>
-
-          {/* Slanted Polished Black Granite Inscription Slab */}
-          <group position={[0, 0.72, -0.05]} rotation={[-0.42, 0, 0]}>
-            <mesh castShadow receiveShadow>
-              <boxGeometry args={[1.42, 0.12, 1.08]} />
-              <primitive object={materials.blackGranite} attach="material" />
-            </mesh>
-
-            <mesh position={[0, 0.065, 0]}>
-              <boxGeometry args={[1.44, 0.02, 1.1]} />
-              <primitive object={materials.goldBright} attach="material" />
-            </mesh>
-
-            <mesh position={[0, 0.066, 0]} rotation={[-Math.PI / 2, 0, 0]}>
-              <planeGeometry args={[1.36, 1.02]} />
-              <meshStandardMaterial
-                map={prasastiTexture}
-                roughness={0.25}
-                metalness={0.65}
-              />
-            </mesh>
-
-            {/* Corner Gilded Brass Brackets */}
-            {[-0.64, 0.64].map((bx, bi) =>
-              [-0.48, 0.48].map((bz, bzi) => (
-                <mesh key={`brk-${bi}-${bzi}`} position={[bx, 0.075, bz]} castShadow>
-                  <boxGeometry args={[0.06, 0.03, 0.06]} />
-                  <primitive object={materials.goldBright} attach="material" />
-                </mesh>
-              )),
-            )}
-          </group>
-        </group>
-
-        {/* ============================================================
-            7. NATURALLY WAVING CEREMONIAL FLAGS (RIGHT FLANK)
-            Symmetrically placed opposite Prasasti.
-            "hapus kuningan di depan palang tiang bendera" -> Clean teakwood base without brass faceplates.
-            ============================================================ */}
-        <group position={[4.0, 0, -1.8]}>
-          {/* Polished Teakwood Stand (Clean architectural timber, no clashing brass front) */}
-          <mesh position={[0, 0.08, 0]} castShadow receiveShadow>
-            <boxGeometry args={[1.9, 0.16, 0.7]} />
-            <primitive object={materials.teakWood} attach="material" />
-          </mesh>
-          <mesh position={[0, 0.162, 0]} receiveShadow>
-            <boxGeometry args={[1.84, 0.015, 0.64]} />
-            <primitive object={materials.darkTeakCarved} attach="material" />
-          </mesh>
-
-          {/* Recessed Brass Sockets for flagpoles */}
-          {[-0.45, 0.45].map((sx, si) => (
-            <mesh key={si} position={[sx, 0.18, 0]} castShadow>
-              <cylinderGeometry args={[0.05, 0.065, 0.06, 16]} />
-              <primitive object={materials.goldBrass} attach="material" />
-            </mesh>
-          ))}
-
-          {/* 7A. BENDERA MERAH PUTIH */}
-          <group position={[-0.45, 0.18, 0]}>
-            {/* Brass Flagpole */}
-            <mesh position={[0, 1.8, 0]} castShadow>
-              <cylinderGeometry args={[0.022, 0.022, 3.6, 16]} />
-              <primitive object={materials.goldBrass} attach="material" />
-            </mesh>
-            <mesh position={[0, 3.65, 0]}>
-              <coneGeometry args={[0.055, 0.18, 12]} />
-              <primitive object={materials.goldBrass} attach="material" />
-            </mesh>
-            {/* Static Curved Fabric Mesh */}
-            <StaticCurvedFlag
-              position={[0.54, 2.7, 0]}
-              width={1.08}
-              height={0.72}
-              texture={indoFlagTexture}
-            />
-          </group>
-
-          {/* 7B. BENDERA PATAKA UNDIP */}
-          <group position={[0.45, 0.18, 0]}>
-            {/* Brass Flagpole */}
-            <mesh position={[0, 1.8, 0]} castShadow>
-              <cylinderGeometry args={[0.022, 0.022, 3.6, 16]} />
-              <primitive object={materials.goldBrass} attach="material" />
-            </mesh>
-            <mesh position={[0, 3.65, 0]}>
-              <coneGeometry args={[0.055, 0.18, 12]} />
-              <primitive object={materials.goldBrass} attach="material" />
-            </mesh>
-            {/* Static Curved Fabric Mesh */}
-            <StaticCurvedFlag
-              position={[0.54, 2.7, 0]}
-              width={1.08}
-              height={0.72}
-              texture={undipFlagTexture}
-            />
-          </group>
+          {/* Static Curved Fabric Mesh */}
+          <StaticCurvedFlag
+            position={[0.54, 2.7, 0]}
+            width={1.08}
+            height={0.72}
+            texture={undipFlagTexture}
+          />
         </group>
       </group>
     </group>

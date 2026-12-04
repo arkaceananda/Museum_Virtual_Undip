@@ -1,0 +1,215 @@
+/* ============================================================
+   Museum Virtual Undip — Elegant Inter-Zone Transition Styling
+   Aesthetically tuned for luxury museum & heritage experience
+   ============================================================ */
+
+.undip-zone-transition-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  pointer-events: auto;
+  user-select: none;
+  background: radial-gradient(circle at 50% 50%, rgba(14, 22, 38, 0.97) 0%, rgba(6, 9, 16, 0.99) 100%);
+  backdrop-filter: blur(24px);
+  -webkit-backdrop-filter: blur(24px);
+  opacity: 0;
+  transition: opacity 0.38s cubic-bezier(0.16, 1, 0.3, 1),
+              transform 0.45s cubic-bezier(0.16, 1, 0.3, 1);
+  transform: scale(1.02);
+}
+
+/* Phase: Entering (Covering the old zone) */
+.undip-zone-transition-overlay.is-covering {
+  opacity: 1;
+  transform: scale(1);
+}
+
+/* Phase: Active / Switched (Hidden zone switch happens behind this veil) */
+.undip-zone-transition-overlay.is-active {
+  opacity: 1;
+  transform: scale(1);
+}
+
+/* Phase: Revealing (Unveiling the new zone) */
+.undip-zone-transition-overlay.is-revealing {
+  opacity: 0;
+  transform: scale(0.985);
+  pointer-events: none;
+}
+
+/* Subtle Golden Ambient Glow Behind Card */
+.undip-transition-glow {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 500px;
+  height: 500px;
+  transform: translate(-50%, -50%);
+  background: radial-gradient(circle, rgba(212, 175, 55, 0.12) 0%, rgba(212, 175, 55, 0) 70%);
+  border-radius: 50%;
+  pointer-events: none;
+  animation: undip-ambient-pulse 3s ease-in-out infinite alternate;
+}
+
+@keyframes undip-ambient-pulse {
+  0% { transform: translate(-50%, -50%) scale(0.9); opacity: 0.6; }
+  100% { transform: translate(-50%, -50%) scale(1.15); opacity: 1; }
+}
+
+/* Container for typography and emblem */
+.undip-transition-content {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  padding: 32px 48px;
+  max-width: 540px;
+}
+
+/* Elegant Concentric Crest Rings */
+.undip-transition-emblem-wrap {
+  position: relative;
+  width: 72px;
+  height: 72px;
+  margin-bottom: 24px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.undip-ring-outer {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  border: 1px dashed rgba(212, 175, 55, 0.5);
+  animation: undip-spin-clockwise 14s linear infinite;
+}
+
+.undip-ring-inner {
+  position: absolute;
+  inset: 8px;
+  border-radius: 50%;
+  border: 1.5px solid transparent;
+  border-top-color: #d4af37;
+  border-bottom-color: rgba(212, 175, 55, 0.3);
+  animation: undip-spin-counter 2.2s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
+.undip-ring-core-spark {
+  width: 8px;
+  height: 8px;
+  background: #f5e6a3;
+  border-radius: 50%;
+  box-shadow: 0 0 16px 4px rgba(212, 175, 55, 0.8),
+              0 0 32px 8px rgba(255, 235, 150, 0.4);
+}
+
+@keyframes undip-spin-clockwise {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+@keyframes undip-spin-counter {
+  from { transform: rotate(360deg); }
+  to { transform: rotate(0deg); }
+}
+
+/* Badge: e.g. "TRANSISI RUANG PAMERAN" */
+.undip-transition-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 14px;
+  background: rgba(212, 175, 55, 0.08);
+  border: 1px solid rgba(212, 175, 55, 0.25);
+  border-radius: 20px;
+  color: #e5c365;
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 2.2px;
+  text-transform: uppercase;
+  margin-bottom: 12px;
+}
+
+.undip-transition-badge-dot {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: #d4af37;
+  box-shadow: 0 0 8px #d4af37;
+}
+
+/* Zone Destination Title */
+.undip-transition-title {
+  color: #f8fafc;
+  font-family: 'Cinzel', 'Playfair Display', 'Georgia', serif;
+  font-size: 1.85rem;
+  font-weight: 500;
+  letter-spacing: 1px;
+  line-height: 1.25;
+  margin: 0 0 6px 0;
+  text-shadow: 0 2px 14px rgba(0, 0, 0, 0.6);
+}
+
+/* Subtitle */
+.undip-transition-subtitle {
+  color: rgba(203, 213, 225, 0.82);
+  font-size: 0.92rem;
+  font-weight: 400;
+  letter-spacing: 0.5px;
+  margin: 0 0 18px 0;
+}
+
+/* Elegant Golden Hairline Separator */
+.undip-transition-hairline {
+  position: relative;
+  width: 140px;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(212, 175, 55, 0.75), transparent);
+  margin-bottom: 16px;
+  overflow: hidden;
+}
+
+.undip-transition-hairline::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: -100%;
+  width: 60%;
+  height: 100%;
+  background: linear-gradient(90deg, transparent, #ffffff, transparent);
+  animation: undip-shimmer 1.8s ease-in-out infinite;
+}
+
+@keyframes undip-shimmer {
+  0% { left: -60%; }
+  100% { left: 140%; }
+}
+
+/* Status hint note */
+.undip-transition-status {
+  color: rgba(148, 163, 184, 0.7);
+  font-size: 0.76rem;
+  letter-spacing: 1.2px;
+  text-transform: uppercase;
+}
+
+/* Reduced Motion Override for Accessibility */
+@media (prefers-reduced-motion: reduce) {
+  .undip-zone-transition-overlay {
+    transition: opacity 0.2s ease;
+    transform: none !important;
+  }
+  .undip-ring-outer,
+  .undip-ring-inner,
+  .undip-transition-hairline::after,
+  .undip-transition-glow {
+    animation: none !important;
+  }
+}

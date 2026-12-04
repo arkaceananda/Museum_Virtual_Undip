@@ -31,23 +31,47 @@ const SPRINT_KEYS = new Set(['ShiftLeft', 'ShiftRight', 'Shift'])
 export function FirstPersonControls({
   resetSignal,
   targetPosition,
+  spawnPosition = START_POSITION,
+  bounds = BOUNDS,
   moveInputRef,
   hoveredRef,
   panelOpenRef,
   draggedRef,
   onProximityChange,
+  disabled = false,
 }: FirstPersonControlsProps) {
   const { camera, gl } = useThree()
   const keys = useRef(new Set<string>())
   const yaw = useRef(0)
   const pitch = useRef(0)
-  const pos = useRef<[number, number, number]>([...START_POSITION])
+  const pos = useRef<[number, number, number]>([...spawnPosition])
   const drag = useRef<{ id: number; x: number; y: number } | null>(null)
   const isNearDirectoryRef = useRef(false)
+  const disabledRef = useRef(disabled)
+  ;(window as any).__FPC__ = { pos, yaw, pitch }
+
+  useEffect(() => {
+    pos.current = [...spawnPosition]
+    yaw.current = 0
+    pitch.current = 0
+  }, [spawnPosition])
+
+  useEffect(() => {
+    disabledRef.current = disabled
+    if (!disabled) {
+      // Ensure exact alignment with spawn point when intro hands over control
+      pos.current = [...spawnPosition]
+      yaw.current = 0
+      pitch.current = 0
+      keys.current.clear()
+      drag.current = null
+    }
+  }, [disabled, spawnPosition])
 
   // Keyboard Event Listeners
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
+      if (disabledRef.current) return
       // Toggle pointer lock on 'KeyN' / 'n'
       if (event.code === 'KeyN' || event.key.toLowerCase() === 'n') {
         event.preventDefault()
@@ -100,10 +124,17 @@ export function FirstPersonControls({
     const element = gl.domElement
 
     const onPointerDown = (event: PointerEvent) => {
+      if (disabledRef.current) return
       draggedRef.current = false
       if (event.button !== 0) return
       drag.current = { id: event.pointerId, x: event.clientX, y: event.clientY }
-      element.setPointerCapture?.(event.pointerId)
+      try {
+        if (!document.pointerLockElement) {
+          element.setPointerCapture?.(event.pointerId)
+        }
+      } catch {
+        // Prevent unhandled InvalidStateError
+      }
     }
 
     const onPointerMove = (event: PointerEvent) => {
@@ -127,12 +158,18 @@ export function FirstPersonControls({
     const onPointerUp = (event: PointerEvent) => {
       if (drag.current?.id === event.pointerId) {
         drag.current = null
-        element.releasePointerCapture?.(event.pointerId)
+        try {
+          if (element.hasPointerCapture?.(event.pointerId)) {
+            element.releasePointerCapture?.(event.pointerId)
+          }
+        } catch {
+          // Prevent unhandled InvalidStateError
+        }
       }
     }
 
     const onClick = () => {
-      if (panelOpenRef.current || hoveredRef.current) return
+      if (disabledRef.current || panelOpenRef.current || hoveredRef.current) return
       if (document.pointerLockElement === element) return
       if (!window.matchMedia('(pointer: fine)').matches) return
       try {
@@ -185,6 +222,7 @@ export function FirstPersonControls({
 
   // Frame Loop Movement Update
   useFrame((_, delta) => {
+    if (disabledRef.current) return
     const dt = Math.min(delta, 0.05)
 
     // Calculate movement vector in camera local space
@@ -220,8 +258,8 @@ export function FirstPersonControls({
       const dx = (strafe * cosY - forward * sinY) * currentSpeed * dt
       const dz = (-forward * cosY - strafe * sinY) * currentSpeed * dt
 
-      pos.current[0] = Math.max(BOUNDS.minX, Math.min(BOUNDS.maxX, pos.current[0] + dx))
-      pos.current[2] = Math.max(BOUNDS.minZ, Math.min(BOUNDS.maxZ, pos.current[2] + dz))
+      pos.current[0] = Math.max(bounds.minX, Math.min(bounds.maxX, pos.current[0] + dx))
+      pos.current[2] = Math.max(bounds.minZ, Math.min(bounds.maxZ, pos.current[2] + dz))
     }
 
     camera.position.set(pos.current[0], EYE_HEIGHT, pos.current[2])

@@ -1,5 +1,6 @@
 import { useMemo } from 'react'
 import * as THREE from 'three'
+import { createProceduralRoughnessMap, QUALITY } from '../graphics'
 
 interface DirectoryBoardProps {
   position: [number, number, number]
@@ -9,116 +10,210 @@ interface DirectoryBoardProps {
 
 function createDirectoryTexture(): THREE.CanvasTexture {
   const canvas = document.createElement('canvas')
-  canvas.width = 800
-  canvas.height = 1000
+  canvas.width = 1024
+  canvas.height = 1280
   const ctx = canvas.getContext('2d') as CanvasRenderingContext2D
 
-  // Dark Navy Blue board
-  ctx.fillStyle = '#0b1d3a'
-  ctx.fillRect(0, 0, 800, 1000)
+  // 1. Deep Royal Navy museum background
+  ctx.fillStyle = '#0e1828'
+  ctx.fillRect(0, 0, 1024, 1280)
 
-  // Gold Double Borders
+  // 2. Double Architectural Gold Trim
   ctx.strokeStyle = '#d4af37'
-  ctx.lineWidth = 6
-  ctx.strokeRect(20, 20, 760, 960)
+  ctx.lineWidth = 8
+  ctx.strokeRect(28, 28, 968, 1224)
   ctx.strokeStyle = 'rgba(212, 175, 55, 0.4)'
   ctx.lineWidth = 2
-  ctx.strokeRect(32, 32, 736, 936)
+  ctx.strokeRect(42, 42, 940, 1196)
 
-  // Header Title
+  // 3. Header Section
   ctx.textAlign = 'center'
   ctx.fillStyle = '#d4af37'
-  ctx.font = 'bold 26px sans-serif'
-  ctx.fillText('PANDUAN & DIREKTORI MUSEUM', 400, 90)
+  ctx.font = 'bold 28px sans-serif'
+  ctx.fillText('DIREKTORI & PANDUAN DENAH PAMERAN', 512, 105)
 
   ctx.fillStyle = '#ffffff'
-  ctx.font = 'bold 36px Georgia, serif'
-  ctx.fillText('UNIVERSITAS DIPONEGORO', 400, 145)
+  ctx.font = 'bold 44px Georgia, serif'
+  ctx.fillText('MUSEUM VIRTUAL UNDIP', 512, 165)
 
-  ctx.fillStyle = '#dcd6c8'
-  ctx.font = 'italic 18px Georgia, serif'
-  ctx.fillText('Peta Tata Letak & Sayap Pameran', 400, 185)
+  ctx.fillStyle = '#dcd4c5'
+  ctx.font = 'italic 22px Georgia, serif'
+  ctx.fillText('Denah Tata Letak Aula Utama (Base Zone 1)', 512, 210)
 
-  // Gold separator
+  // Divider Line
   ctx.fillStyle = '#d4af37'
-  ctx.fillRect(80, 215, 640, 3)
+  ctx.fillRect(100, 238, 824, 3)
 
-  // Illustrated Mini Floorplan of the Museum
-  ctx.fillStyle = '#142744'
-  ctx.fillRect(100, 250, 600, 320)
-  ctx.strokeStyle = '#c5a059'
+  // 4. Illustrated Floor Plan Graphic Box
+  const mapX = 100
+  const mapY = 265
+  const mapW = 824
+  const mapH = 510
+
+  ctx.fillStyle = '#08101a'
+  ctx.fillRect(mapX, mapY, mapW, mapH)
+  ctx.strokeStyle = '#d4af37'
   ctx.lineWidth = 2
-  ctx.strokeRect(100, 250, 600, 320)
+  ctx.strokeRect(mapX, mapY, mapW, mapH)
 
-  // Floorplan Left Wing
-  ctx.fillStyle = '#0d325e'
-  ctx.fillRect(120, 270, 140, 280)
-  ctx.fillStyle = '#ffd966'
+  // Grid background subtle
+  ctx.strokeStyle = 'rgba(212, 175, 55, 0.08)'
+  ctx.lineWidth = 1
+  for (let gx = mapX + 40; gx < mapX + mapW; gx += 40) {
+    ctx.beginPath()
+    ctx.moveTo(gx, mapY)
+    ctx.lineTo(gx, mapY + mapH)
+    ctx.stroke()
+  }
+  for (let gy = mapY + 40; gy < mapY + mapH; gy += 40) {
+    ctx.beginPath()
+    ctx.moveTo(mapX, gy)
+    ctx.lineTo(mapX + mapW, gy)
+    ctx.stroke()
+  }
+
+  // Back Wall & Mezzanine Bridge at Top
+  ctx.fillStyle = 'rgba(212, 175, 55, 0.18)'
+  ctx.fillRect(mapX + 220, mapY + 25, 384, 85)
+  ctx.strokeStyle = '#d4af37'
+  ctx.lineWidth = 2
+  ctx.strokeRect(mapX + 220, mapY + 25, 384, 85)
+  ctx.fillStyle = '#ffffff'
   ctx.font = 'bold 16px sans-serif'
-  ctx.fillText('SAYAP KIRI', 190, 390)
-  ctx.font = '14px sans-serif'
-  ctx.fillText('13 Tokoh Pendiri', 190, 420)
+  ctx.fillText('MEZZANINE LANTAI 2 & TANGGA KEMBAR', mapX + 412, mapY + 58)
+  ctx.fillStyle = '#d4af37'
+  ctx.font = '13px sans-serif'
+  ctx.fillText('Akses ke Ruang 05 & Papan Nama Undip', mapX + 412, mapY + 84)
 
-  // Floorplan Right Wing
-  ctx.fillStyle = '#0d325e'
-  ctx.fillRect(540, 270, 140, 280)
-  ctx.fillStyle = '#ffd966'
-  ctx.font = 'bold 16px sans-serif'
-  ctx.fillText('SAYAP KANAN', 610, 390)
-  ctx.font = '14px sans-serif'
-  ctx.fillText('Sejarah & Arsip', 610, 420)
+  // Central Statue Box
+  ctx.fillStyle = '#1c2838'
+  ctx.fillRect(mapX + 352, mapY + 160, 120, 68)
+  ctx.strokeStyle = '#d4af37'
+  ctx.lineWidth = 2
+  ctx.strokeRect(mapX + 352, mapY + 160, 120, 68)
+  ctx.fillStyle = '#d4af37'
+  ctx.font = 'bold 15px sans-serif'
+  ctx.fillText('PATUNG', mapX + 412, mapY + 188)
+  ctx.fillStyle = '#ffffff'
+  ctx.font = '13px sans-serif'
+  ctx.fillText('DIPONEGORO', mapX + 412, mapY + 210)
 
-  // Floorplan Red Carpet & Center
-  ctx.fillStyle = '#8b0000'
-  ctx.fillRect(360, 270, 80, 280)
-  ctx.fillStyle = '#ffd966'
+  // Central Floor Medallion Circle
+  ctx.strokeStyle = '#d4af37'
+  ctx.lineWidth = 3
+  ctx.beginPath()
+  ctx.arc(mapX + 412, mapY + 310, 48, 0, Math.PI * 2)
+  ctx.stroke()
+  ctx.fillStyle = 'rgba(212, 175, 55, 0.12)'
+  ctx.fill()
+  ctx.fillStyle = '#d4af37'
   ctx.font = 'bold 13px sans-serif'
-  ctx.fillText('Karpet Merah', 400, 470)
+  ctx.fillText('MEDALLION', mapX + 412, mapY + 315)
 
-  // Map box
-  ctx.fillStyle = '#d4af37'
-  ctx.fillRect(375, 360, 50, 40)
-  ctx.fillStyle = '#000'
-  ctx.font = 'bold 11px sans-serif'
-  ctx.fillText('Maket', 400, 385)
+  // Visitor Spawn Point ("ANDA DI SINI")
+  ctx.fillStyle = '#22c55e'
+  ctx.beginPath()
+  ctx.arc(mapX + 412, mapY + 445, 12, 0, Math.PI * 2)
+  ctx.fill()
+  ctx.fillStyle = '#ffffff'
+  ctx.font = 'bold 14px sans-serif'
+  ctx.fillText('▲ ANDA DI SINI (Pintu Masuk Utama)', mapX + 412, mapY + 480)
 
-  // Podium box
-  ctx.fillStyle = '#d4af37'
-  ctx.fillRect(365, 285, 70, 35)
-  ctx.fillStyle = '#000'
-  ctx.font = 'bold 11px sans-serif'
-  ctx.fillText('Podium', 400, 307)
-
-  // Directory List
-  ctx.textAlign = 'left'
-  ctx.fillStyle = '#d4af37'
-  ctx.font = 'bold 22px Georgia, serif'
-  ctx.fillText('Destinasi Utama Galeri:', 100, 620)
-
-  const items = [
-    '✦ Sayap Kiri: 13 Potret Pendiri Undip (Mr. Soedarto, Mr. Imam Bardjo, dll)',
-    '✦ Area Tengah: Karpet Merah Menuju Maket 3D Kampus & Podium Kehormatan',
-    '✦ Sayap Kanan: Arsip Pendirian 1956, SK Penegerian 1961, Foto Awal Kampus',
-    '✦ Atap Arsitektur: Pola Ritmik Celah Persegi Panjang Emas & Pencahayaan Estetik',
+  // LEFT WALL DOORS (SISI KIRI - LANTAI 1)
+  const leftDoors = [
+    { num: 'PINTU 02', title: 'Patriotisme Diponegoro', sub: 'Penegerian 1960–1961', y: mapY + 140 },
+    { num: 'PINTU 01', title: 'Undip For All', sub: 'The Founders 1956', y: mapY + 300 },
   ]
-
-  ctx.fillStyle = '#f0ece1'
-  ctx.font = '16px system-ui, sans-serif'
-  items.forEach((item, idx) => {
-    ctx.fillText(item, 100, 665 + idx * 46)
+  leftDoors.forEach((d) => {
+    ctx.fillStyle = '#182638'
+    ctx.fillRect(mapX + 20, d.y, 185, 95)
+    ctx.strokeStyle = '#d4af37'
+    ctx.lineWidth = 2
+    ctx.strokeRect(mapX + 20, d.y, 185, 95)
+    ctx.fillStyle = '#d4af37'
+    ctx.font = 'bold 16px sans-serif'
+    ctx.fillText(d.num, mapX + 112, d.y + 30)
+    ctx.fillStyle = '#ffffff'
+    ctx.font = 'bold 14px sans-serif'
+    ctx.fillText(d.title, mapX + 112, d.y + 55)
+    ctx.fillStyle = '#c5ccd6'
+    ctx.font = '12px sans-serif'
+    ctx.fillText(d.sub, mapX + 112, d.y + 78)
   })
 
-  // Bottom prompt callout
-  ctx.fillStyle = 'rgba(212, 175, 55, 0.18)'
-  ctx.fillRect(80, 870, 640, 75)
+  // RIGHT WALL DOORS (SISI KANAN - LANTAI 1 & MEZZANINE)
+  const rightDoors = [
+    { num: 'PINTU 05 (Lt. 2)', title: 'Makin Jaya', sub: 'Milestone & Prestasi', y: mapY + 30 },
+    { num: 'PINTU 04', title: 'Widya Puraya', sub: 'Maket Ikonik Undip', y: mapY + 160 },
+    { num: 'PINTU 03', title: 'Dharma Rektorat', sub: 'Rektor & Masa Jabatan', y: mapY + 300 },
+  ]
+  rightDoors.forEach((d) => {
+    ctx.fillStyle = '#182638'
+    ctx.fillRect(mapX + mapW - 205, d.y, 185, 95)
+    ctx.strokeStyle = '#d4af37'
+    ctx.lineWidth = 2
+    ctx.strokeRect(mapX + mapW - 205, d.y, 185, 95)
+    ctx.fillStyle = '#d4af37'
+    ctx.font = 'bold 16px sans-serif'
+    ctx.fillText(d.num, mapX + mapW - 112, d.y + 30)
+    ctx.fillStyle = '#ffffff'
+    ctx.font = 'bold 14px sans-serif'
+    ctx.fillText(d.title, mapX + mapW - 112, d.y + 55)
+    ctx.fillStyle = '#c5ccd6'
+    ctx.font = '12px sans-serif'
+    ctx.fillText(d.sub, mapX + mapW - 112, d.y + 78)
+  })
+
+  // 5. Detailed Room Directory List (Bawah Denah)
+  ctx.textAlign = 'left'
+  ctx.fillStyle = '#d4af37'
+  ctx.font = 'bold 26px Georgia, serif'
+  ctx.fillText('Daftar Ruangan Galeri Pameran:', 100, 835)
+
+  const directoryList = [
+    { tag: '01', name: 'Ruang Prakarsa — Undip For All', loc: 'Dinding Kiri • Depan', desc: 'Prasasti The Founders (8 Pendiri) & Akta Yayasan 1956.' },
+    { tag: '02', name: 'Ruang Patriotisme Diponegoro', loc: 'Dinding Kiri • Belakang', desc: 'Nilai Jujur, Berani, Adil & Penegerian Universitas Diponegoro.' },
+    { tag: '03', name: 'Ruang Dharma Kepemimpinan', loc: 'Dinding Kanan • Depan', desc: 'Jejak kepemimpinan para Rektor Undip beserta masa bakti.' },
+    { tag: '04', name: 'Ruang Widya Puraya', loc: 'Dinding Kanan • Belakang', desc: 'Maket ikonik Undip & transformasi kampus Pleburan–Tembalang.' },
+    { tag: '05', name: 'Ruang Pernah Jaya, Tetap Jaya, Makin Jaya', loc: 'Balkon Mezzanine Lt. 2', desc: 'Milestone, Muladi Dome, & Prestasi Nasional hingga Dunia.' },
+  ]
+
+  directoryList.forEach((item, idx) => {
+    const iy = 875 + idx * 62
+    // Number badge
+    ctx.fillStyle = '#d4af37'
+    ctx.fillRect(100, iy - 20, 36, 26)
+    ctx.fillStyle = '#08101a'
+    ctx.font = 'bold 15px sans-serif'
+    ctx.fillText(item.tag, 108, iy - 2)
+
+    // Room title
+    ctx.fillStyle = '#ffffff'
+    ctx.font = 'bold 18px sans-serif'
+    ctx.fillText(item.name, 150, iy - 2)
+
+    // Location badge
+    ctx.fillStyle = '#d4af37'
+    ctx.font = '14px sans-serif'
+    ctx.fillText(`[ ${item.loc} ]`, 640, iy - 2)
+
+    // Description
+    ctx.fillStyle = '#9ea8b5'
+    ctx.font = '14px sans-serif'
+    ctx.fillText(item.desc, 150, iy + 22)
+  })
+
+  // 6. Bottom Instruction Callout
+  ctx.fillStyle = 'rgba(212, 175, 55, 0.12)'
+  ctx.fillRect(100, 1180, 824, 60)
   ctx.strokeStyle = '#d4af37'
   ctx.lineWidth = 1.5
-  ctx.strokeRect(80, 870, 640, 75)
+  ctx.strokeRect(100, 1180, 824, 60)
 
   ctx.textAlign = 'center'
-  ctx.fillStyle = '#ffe699'
-  ctx.font = 'bold 20px sans-serif'
-  ctx.fillText('📍 Berdiri di sini untuk memilih menu "Mau kemana??"', 400, 915)
+  ctx.fillStyle = '#ffffff'
+  ctx.font = 'bold 18px sans-serif'
+  ctx.fillText('✦ Dekati pintu ruangan galeri dan klik pintu untuk menjelajahi pameran ✦', 512, 1218)
 
   const texture = new THREE.CanvasTexture(canvas)
   texture.colorSpace = THREE.SRGBColorSpace
@@ -137,27 +232,29 @@ export function DirectoryBoard({
   const texture = useMemo(() => createDirectoryTexture(), [])
 
   const materials = useMemo(() => {
+    const boardRough = createProceduralRoughnessMap(0.45, 0.18)
     return {
       heritageWood: new THREE.MeshStandardMaterial({
-        color: '#3d2516',
-        roughness: 0.48,
-        metalness: 0.12,
+        color: '#392D25',
+        roughness: 0.5,
+        metalness: 0.1,
       }),
       goldTrim: new THREE.MeshStandardMaterial({
-        color: isNear ? '#ffe07b' : '#d4af37',
-        emissive: isNear ? '#d4af37' : '#000000',
-        emissiveIntensity: isNear ? 0.35 : 0,
-        roughness: 0.28,
-        metalness: 0.88,
+        color: isNear ? '#C6A870' : '#B2935D',
+        emissive: isNear ? '#B2935D' : '#000000',
+        emissiveIntensity: isNear ? 0.22 : 0,
+        roughness: 0.36,
+        metalness: 0.78,
+        roughnessMap: QUALITY.current.physicalMaterials ? boardRough : null,
       }),
       navyBacking: new THREE.MeshStandardMaterial({
-        color: '#0b1d3a',
+        color: '#23364F',
         roughness: 0.5,
       }),
       lampWarm: new THREE.MeshStandardMaterial({
-        color: '#fff5e0',
-        emissive: '#ffd9a0',
-        emissiveIntensity: 2.0,
+        color: '#fffaf2',
+        emissive: '#fff6e8',
+        emissiveIntensity: 1.8,
       }),
     }
   }, [isNear])
@@ -219,13 +316,6 @@ export function DirectoryBoard({
             <planeGeometry args={[0.3, 0.06]} />
             <primitive object={materials.lampWarm} attach="material" />
           </mesh>
-          <pointLight
-            position={[0, -0.1, 0.1]}
-            color="#ffe7ba"
-            intensity={10}
-            distance={3.0}
-            decay={2}
-          />
         </group>
       </group>
 
